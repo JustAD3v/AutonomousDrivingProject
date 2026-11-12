@@ -167,12 +167,13 @@ def main():
     # PPO
     train_config = (
         TrainConfigBuilder()
+        .env_name("roundabout-v1")
         .buffer_size(800)
         .gamma(0.95)
         .ppo_lm(0.85)
         .ppo_critic_update_steps(10)
         .ppo_actor_update_steps(10)
-        .iterations(40)
+        .iterations(10)
         .ppo_nworkers(8)
         .learning_rate(5e-4)
         .build()
@@ -192,6 +193,13 @@ def main():
 
     env_config = EnvFactory.env_config(train_config)
     env = EnvFactory.create(train_config)
+
+    # 12.11, Which env is used
+    print("Environment name:", train_config.env_name)
+    print("Environment config:", EnvFactory.env_config(train_config))
+    print("Actual environment:", env.spec.id)
+    print("Actual environment configuration:")
+    print(env.unwrapped.config)
 
     if TRAIN:
         if SWEEP:
@@ -249,6 +257,7 @@ def main():
         evaluator = Evaluator(policy=policy,
                             nb_episodes=100,
                             env_config=env_config,
+                            env_name=train_config.env_name,
                             continuous=args.continuous,
                             render_delay=render_delay,
                             render_mode=render_mode,

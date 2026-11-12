@@ -85,7 +85,7 @@ class WocaRPPO:
         else:
             self.env = gym.make(env_name, config=env_config)
 
-        self.env_name = env_name
+        self.env_name = self.env.spec.id
         # parallel workers build their own env, they must use the same config (e.g. action type)
         self.env_config = env_config if env_config is not None else self.env.unwrapped.config
 

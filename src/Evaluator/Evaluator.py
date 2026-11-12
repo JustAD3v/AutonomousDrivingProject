@@ -14,6 +14,7 @@ class Evaluator:
                  policy, 
                  nb_episodes, 
                  env_config,
+                 env_name, # added env_name to choose env as arg
                  render_mode=None, 
                  render_delay=0.05,
                  use_gpu=False,
@@ -26,8 +27,8 @@ class Evaluator:
         self.nb_episodes = nb_episodes
         self.seed = seed
         self.model = model
-        self.env = gym.make('highway-fast-v0', config=env_config, render_mode=render_mode)
-        # self.env = gym.make('highway-fast-v0')
+        self.env = gym.make(env_name, config=env_config, render_mode=render_mode)
+
         self.device = torch.device("cuda" if (torch.cuda.is_available() and use_gpu) else "cpu")
             
         self.continuous = continuous

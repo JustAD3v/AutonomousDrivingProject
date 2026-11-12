@@ -4,7 +4,7 @@ import random
 
 class TrainConfig:
     def __init__(self):
-        self.env_name = "highway-fast-v0"
+        self.env_name = "highway-env"
         self.env_config = None
         self.gamma = 0.95
         self.epsilon_start = 1.0
