@@ -18,3 +18,4 @@ logs/
 tests/models/
 tests/results/
 *_curves.png
+local/
