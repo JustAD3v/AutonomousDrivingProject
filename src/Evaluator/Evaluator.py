@@ -86,7 +86,8 @@ class Evaluator:
                     aborted = True
                     break
 
-                time.sleep(self.render_delay)
+                if self.render_mode == "human":
+                    time.sleep(self.render_delay)
 
             if aborted: 
                 print('the visual rendereing has been arborted')
