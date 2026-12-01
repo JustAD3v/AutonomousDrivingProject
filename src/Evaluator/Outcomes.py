@@ -98,7 +98,8 @@ class OutcomeClassifier: #Determines the final outcome and success of an episode
                 success = None
         else:
             kind = OutcomeKind.OTHER_TERMINATION
-            if self.task_type is not TaskType.UNSPECIFIED or "is_success" in info:
+            if (self.task_type is not TaskType.UNSPECIFIED
+                or info.get("is_success") is not None):
                 success = False
             else:
                 success = None
