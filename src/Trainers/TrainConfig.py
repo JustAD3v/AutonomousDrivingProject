@@ -46,6 +46,13 @@ class TrainConfig:
         self.ppo_nworkers = 8
         self.ppo_minibatch_size = None # default takes the whole buffer
         self.ppo_continuous = False
+        self.cost_limit = 0.02
+        self.cost_speed_min = 20.0   
+        self.cost_gamma = 0.95
+        self.cost_lm = 0.8
+        self.lagrange_init = 1.0
+        self.lagrange_lr = 5e-2
+        self.lagrange_max = 25.0     
         self.log_freq = 10
         self.parallel = False
 
@@ -318,6 +325,35 @@ class TrainConfigBuilder:
 
     def log_freq(self, value):
         self._config.log_freq = value
+        return self
+
+    # ---- Lagrangian PPO ----
+    def cost_limit(self, value):
+        self._config.cost_limit = value
+        return self
+
+    def cost_speed_min(self, value):
+        self._config.cost_speed_min = value
+        return self
+
+    def cost_gamma(self, value):
+        self._config.cost_gamma = value
+        return self
+
+    def cost_lm(self, value):
+        self._config.cost_lm = value
+        return self
+
+    def lagrange_init(self, value):
+        self._config.lagrange_init = value
+        return self
+
+    def lagrange_lr(self, value):
+        self._config.lagrange_lr = value
+        return self
+
+    def lagrange_max(self, value):
+        self._config.lagrange_max = value
         return self
 
     def gradient_steps(self, value):
