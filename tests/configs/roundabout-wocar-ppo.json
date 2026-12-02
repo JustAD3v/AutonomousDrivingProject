@@ -1,6 +1,8 @@
 {
     "env_name": "roundabout-v0",
-    "env_config": null,
+    "env_config": {
+      "duration": 17
+    },
     "gamma": 0.8,
     "epsilon_start": 1.0,
     "epsilon": 1.0,
@@ -33,8 +35,8 @@
     "wocar_grad_step_size": 0.0005,
     "wocar_grad_steps": 100,
     "wocar_hinge_c": 1.0,
-    "pretrained_net": null,
-    "pretrained_critic_net": null,
+    "pretrained_net": "tests/models/ppo_roundabout",
+    "pretrained_critic_net": "tests/models/ppo_roundabout_critic",
     "ppo_actor_update_steps": 4,
     "ppo_critic_update_steps": 4,
     "ppo_update_epochs": 10,

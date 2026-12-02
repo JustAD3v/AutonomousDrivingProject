@@ -1,6 +1,10 @@
 {
     "env_name": "two-way-v0",
-    "env_config": null,
+    "env_config":{
+      "observation": {
+        "type": "Kinematics"
+      }
+    },
     "gamma": 0.99,
     "epsilon_start": 1.0,
     "epsilon": 1.0,

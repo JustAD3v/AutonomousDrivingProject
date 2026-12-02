@@ -8,7 +8,7 @@ from types import MethodType
 class EnvFactory:
     # two-way-v0 has no "duration" in its config: its episode length comes from
     # the TimeLimit wrapper registered with max_episode_steps=15, which is too low.
-    TWO_WAY_MAX_EPISODE_STEPS = 30
+    TWO_WAY_MAX_EPISODE_STEPS = 20
 
     @staticmethod
     def create(config, render_mode=None):
