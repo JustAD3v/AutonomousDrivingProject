@@ -1,6 +1,8 @@
 {
     "env_name": "u-turn-v0",
-    "env_config": null,
+    "env_config": {
+      "duration": 40
+    },
     "gamma": 0.99,
     "epsilon_start": 1.0,
     "epsilon": 1.0,
