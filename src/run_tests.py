@@ -44,7 +44,13 @@ FGSM_50 = {"name": "fgsm_50", "attack": "fgsm", "attack_bound": 0.5}
 FGSM_10 = {"name": "fgsm_10", "attack": "fgsm", "attack_bound": 0.1}
 RANDOM_80 = {"name": "random_80", "attack": "random", "attack_bound": 0.8}
 FGSM_SWEEP = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in range(0, 40, 5)]
+# the LOW sweeps are centred on attack_budget = 0.05, the budget the WocaR models are
+# trained with: dense below it, and up to 4 times it to show where the gain vanishes
+FGSM_SWEEP_LOW = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in (0, 1, 2, 3, 4, 5, 7, 10, 15, 20)]
 RANDOM_SWEEP = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in range(0, 100, 10)]
+# random noise needs a far larger bound than FGSM to move the policy, so the grid keeps
+# a few high points as a saturation reference on top of the trained range
+RANDOM_SWEEP_LOW = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in (0, 2, 5, 10, 15, 20, 30, 40, 60, 80)]
 
 
 SCENARIOS = {
@@ -179,6 +185,8 @@ SCENARIOS = {
     # =========================================
 
     # =========== SWEEP FOR GRAPHS ============
+
+    # ==== HIGHWAY ====
     "dqn_sweep_fgsm": {
         "model_type": "dqn",
         "config": "dqn.json",
@@ -227,6 +235,60 @@ SCENARIOS = {
     "wocar_ppo_sweep_random": {
         "model_type": "wocar_ppo",
         "config": "wocar_ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    # ==== MERGE ====
+    "ppo_merge_sweep_fgsm": {
+        "model_type": "ppo",
+        "config": "merge-ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "ppo_merge_sweep_random": {
+        "model_type": "ppo",
+        "config": "merge-ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "wocar_ppo_merge_sweep_fgsm": {
+        "model_type": "wocar_ppo",
+        "config": "merge-wocar-ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "wocar_ppo_merge_sweep_random": {
+        "model_type": "wocar_ppo",
+        "config": "merge-wocar-ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    # ==== TWO-WAY ====
+    "ppo_two_way_sweep_fgsm": {
+        "model_type": "ppo",
+        "config": "two-way-ppo.json",
+        "evals": FGSM_SWEEP_LOW,
+        "references": {},
+    },
+    "ppo_two_way_sweep_random": {
+        "model_type": "ppo",
+        "config": "two-way-ppo.json",
+        "evals": RANDOM_SWEEP_LOW,
+        "references": {},
+    },
+
+    "wocar_ppo_two_way_sweep_fgsm": {
+        "model_type": "wocar_ppo",
+        "config": "two-way-wocar-ppo.json",
+        "evals": FGSM_SWEEP_LOW,
+        "references": {},
+    },
+    "wocar_ppo_two_way_sweep_random": {
+        "model_type": "wocar_ppo",
+        "config": "two-way-wocar-ppo.json",
         "evals": RANDOM_SWEEP,
         "references": {},
     }
