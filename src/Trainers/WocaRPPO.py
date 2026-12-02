@@ -11,9 +11,10 @@ from Trainers.TrainConfig import TrainConfig
 from Trainers.PPOBufferExtended import PPOBufferExtended
 from Trainers.TrainResult import TrainResult
 from Utils.Timer import Timer
+from Utils.EnvFactory import EnvFactory
 
-from auto_LiRPA import BoundedModule, BoundedTensor
-from auto_LiRPA.perturbations import PerturbationLpNorm
+# from auto_LiRPA import BoundedModule, BoundedTensor
+# from auto_LiRPA.perturbations import PerturbationLpNorm
 
 # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
 DEBUG = True
@@ -35,7 +36,7 @@ def get_worker_env(env_name, env_config):
     # so cache the env to not create it at every call
     global _worker_env
     if _worker_env is None:
-        _worker_env = gym.make(env_name, config=env_config)
+        _worker_env = EnvFactory.make(env_name, env_config)
     return _worker_env
 
 def collector_worker(env_name, env_config, buffer_size, policy, device, critic_network, gamma, ppo_lm, seed=None):
@@ -108,7 +109,7 @@ class WocaRPPO:
         if env is not None:
             self.env = env
         else:
-            self.env = gym.make(env_name, config=env_config)
+            self.env = EnvFactory.make(env_name, env_config)
 
         self.env_name = env_name
         # parallel workers build their own env, they must use the same config (e.g. action type)
@@ -458,8 +459,7 @@ class WocaRPPO:
             self._debug_log("REG",
                             reg=reg.mean().item(),
                             dist_mean=max_dist.mean().item(),
-                            dist_max=max_dist.max().item(),
-                            w_mean=w_states.mean().item())
+                            dist_max=max_dist.max().item())
         # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
 
         return reg.mean()

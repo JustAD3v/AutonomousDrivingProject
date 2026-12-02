@@ -10,6 +10,7 @@ from Trainers.TrainConfig import TrainConfig
 from Trainers.PPOBuffer import PPOBuffer
 from Trainers.TrainResult import TrainResult
 from Utils.Timer import Timer
+from Utils.EnvFactory import EnvFactory
 
 _worker_env = None
 
@@ -27,7 +28,7 @@ def get_worker_env(env_name, env_config):
     # so cache the env to not create it at every call
     global _worker_env
     if _worker_env is None:
-        _worker_env = gym.make(env_name, config=env_config)
+        _worker_env = EnvFactory.make(env_name, env_config)
     return _worker_env
 
 def collector_worker(env_name, env_config, buffer_size, policy, device, critic_network, gamma, ppo_lm, seed=None):
@@ -99,7 +100,7 @@ class PPOTrainer:
         if env is not None:
             self.env = env
         else:
-            self.env = gym.make(env_name, config=env_config)
+            self.env = EnvFactory.make(env_name, env_config)
 
         self.env_name = env_name
         # parallel workers build their own env, they must use the same config (e.g. action type)

@@ -102,6 +102,13 @@ class TrainerFactory:
                 main_network = network_factory.create()
                 target_network = network_factory.create()
 
+                if config.pretrained_net is not None:
+                    import torch
+                    weights = torch.load(config.pretrained_net)
+                    for network in (main_network, target_network):
+                        network.load_state_dict(weights)
+                    print(f"[+] DQN networks warm started from : {config.pretrained_net}")
+
                 policy = CustomPolicy(network=main_network, action_space=env.action_space)
 
                 trainer = DQNTrainer(
@@ -186,6 +193,14 @@ class TrainerFactory:
 
                 actor_network = network_factory.create("actor")
                 critic_network = network_factory.create("critic")
+
+                if config.pretrained_net is not None or config.pretrained_critic_net is not None:
+                    import torch
+                    if config.pretrained_net is not None:
+                        actor_network.load_state_dict(torch.load(config.pretrained_net))
+                    if config.pretrained_critic_net is not None:
+                        critic_network.load_state_dict(torch.load(config.pretrained_critic_net))
+                    print(f"[+] PPO networks warm started from : {config.pretrained_net} / {config.pretrained_critic_net}")
 
                 policy = PPOPolicy(network=actor_network, action_space=env.action_space)
 

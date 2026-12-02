@@ -44,7 +44,7 @@
     "ppo_minibatch_size": 64,
     "ppo_continuous": false,
     "k_wst": 0.5,
-    "k_wst_start": 0.0,
+    "k_wst_start": 0.0, 
     "k_wst_frac": 0.8,
     "k_reg": 0.1,
     "attack_budget": 0.1,

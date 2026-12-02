@@ -21,11 +21,11 @@ class FGSMAdversarial(Adversarial):
         else:
             # value network: the outputs are Q values, where the state value shared
             # by all the actions dominates the gradient. Lowering the margin with the
-            # best other action instead keeps the step on the ranking of the actions
+            # best other action instead impacts much more meaningfully the choice
             others = torch.cat([outputs[:action], outputs[action + 1:]])
             loss = outputs[action] - others.max()
         gradients = torch.autograd.grad(outputs=loss, inputs=state_tensor)[0]
-        # descent on the loss, each column of the observation being scaled by the
+        # ascent on the loss, each column of the observation being scaled by the
         # range of its feature (see Adversarial.feature_scale)
         gradient_sign = np.sign(gradients.numpy()).reshape(shape)
         perturbations = -self.attack_bound * self.feature_scale() * gradient_sign

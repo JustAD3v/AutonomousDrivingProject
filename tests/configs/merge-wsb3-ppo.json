@@ -1,0 +1,26 @@
+{
+    "env_name": "merge-v1",
+    "env_config": null,
+    "seed": 42,
+    "learning_rate": 0.0005,
+    "max_grad_norm": 0.5,
+    "ent_coef": 0.02,
+    "total_timesteps": 128000,
+    "n_steps": 3200,
+    "ppo_batch_size": 64,
+    "n_epochs": 10,
+    "ppo_gamma": 0.9,
+    "gae_lambda": 0.85,
+    "clip_range": 0.1,
+    "vf_coef": 0.5,
+    "ppo_net_arch": [
+      256,
+      256
+    ],
+    "ppo_continuous": false,
+    "n_envs": 8,
+    "eval_freq": 5000,
+    "best_model_save_path": "./logs/merge-sb3-ppo/",
+    "log_path": "./logs/merge-sb3-ppo/",
+    "tensorboard_log": null
+}

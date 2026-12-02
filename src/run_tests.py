@@ -22,8 +22,6 @@ from Trainers.TrainConfig import TrainConfig
 from Evaluator.Evaluator import Evaluator
 from Policies.CustomPolicy import CustomPolicy
 from Policies.PPOPolicy import PPOPolicy
-from Networks.StateOnlyNN import StateOnlyNN
-from Networks.ActorNetwork import ActorNetwork
 from Utils.EnvFactory import EnvFactory
 from Adversarial.RandomAdversarial import RandomAdversarial
 from Adversarial.FGSMAdversarial import FGSMAdversarial
@@ -45,8 +43,18 @@ CLEAN = {"name": "clean", "attack": None, "attack_bound": 0.0}
 FGSM_50 = {"name": "fgsm_50", "attack": "fgsm", "attack_bound": 0.5}
 FGSM_10 = {"name": "fgsm_10", "attack": "fgsm", "attack_bound": 0.1}
 RANDOM_80 = {"name": "random_80", "attack": "random", "attack_bound": 0.8}
+FGSM_SWEEP = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in range(0, 40, 5)]
+# the LOW sweeps are centred on attack_budget = 0.05, the budget the WocaR models are
+# trained with: dense below it, and up to 4 times it to show where the gain vanishes
+FGSM_SWEEP_LOW = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in (0, 1, 2, 3, 4, 5, 7, 10, 15, 20)]
+RANDOM_SWEEP = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in range(0, 100, 10)]
+# random noise needs a far larger bound than FGSM to move the policy, so the grid keeps
+# a few high points as a saturation reference on top of the trained range
+RANDOM_SWEEP_LOW = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in (0, 2, 5, 10, 15, 20, 30, 40, 60, 80)]
+
 
 SCENARIOS = {
+    # ========== ALL HIGHWAY VERSIONS ========== 
     "dqn": {
         "model_type": "dqn",
         "config": "dqn.json",
@@ -69,7 +77,7 @@ SCENARIOS = {
         "model_type": "ppo",
         "config": "ppo.json",
         "evals": [CLEAN, FGSM_50, FGSM_10, RANDOM_80],
-        "references": {"clean": 0.95, "fgsm_50": 0.04, "fgsm_10": None, "random_80": 0.74},
+        "references": {"clean": 1.0, "fgsm_50": 0.38, "fgsm_10": 0.43, "random_80": 0.75},
     },
     "ppo_highway": {
         "model_type": "ppo",
@@ -93,7 +101,7 @@ SCENARIOS = {
         "model_type": "wocar_ppo",
         "config": "wocar_ppo.json",
         "evals": [CLEAN, FGSM_10, RANDOM_80],
-        "references": {"clean": 0.98, "fgsm_10": 0.85, "random_80": 0.90},
+        "references": {"clean": 0.95, "fgsm_10": 0.97, "random_80": 0.92},
     },
     "wocar_ppo_continuous": {
         "model_type": "wocar_ppo",
@@ -101,6 +109,189 @@ SCENARIOS = {
         "evals": [CLEAN, FGSM_10, RANDOM_80],
         "references": {"clean": 0.90, "fgsm_10": 0.12, "random_80": 0.02},
     },
+
+    # ========== OTHER ENVS ================
+
+    # ==== MERGE ====
+    "ppo_merge": {
+        "model_type": "ppo",
+        "config": "merge-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_merge": {
+        "model_type": "wocar_ppo",
+        "config": "merge-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # ==== ROUNDABOUT ====
+    "ppo_roundabout": {
+        "model_type": "ppo",
+        "config": "roundabout-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_roundabout": {
+        "model_type": "wocar_ppo",
+        "config": "roundabout-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # ==== INTERSECTION ====
+    "ppo_intersection": {
+        "model_type": "ppo",
+        "config": "intersection-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_intersection": {
+        "model_type": "wocar_ppo",
+        "config": "intersection-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # ==== TWO-WAY ====
+    "ppo_two_way": {
+        "model_type": "ppo",
+        "config": "two-way-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_two_way": {
+        "model_type": "wocar_ppo",
+        "config": "two-way-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # ==== U-TURN ====
+    "ppo_u_turn": {
+        "model_type": "ppo",
+        "config": "u-turn-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_u_turn": {
+        "model_type": "wocar_ppo",
+        "config": "u-turn-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # =========================================
+
+    # =========== SWEEP FOR GRAPHS ============
+
+    # ==== HIGHWAY ====
+    "dqn_sweep_fgsm": {
+        "model_type": "dqn",
+        "config": "dqn.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "dqn_sweep_random": {
+        "model_type": "dqn",
+        "config": "dqn.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "wocar_dqn_sweep_fgsm": {
+        "model_type": "wocar_dqn",
+        "config": "wocar_dqn.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "wocar_dqn_sweep_random": {
+        "model_type": "wocar_dqn",
+        "config": "wocar_dqn.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "ppo_sweep_fgsm": {
+        "model_type": "ppo",
+        "config": "ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "ppo_sweep_random": {
+        "model_type": "ppo",
+        "config": "ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "wocar_ppo_sweep_fgsm": {
+        "model_type": "wocar_ppo",
+        "config": "wocar_ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "wocar_ppo_sweep_random": {
+        "model_type": "wocar_ppo",
+        "config": "wocar_ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    # ==== MERGE ====
+    "ppo_merge_sweep_fgsm": {
+        "model_type": "ppo",
+        "config": "merge-ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "ppo_merge_sweep_random": {
+        "model_type": "ppo",
+        "config": "merge-ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "wocar_ppo_merge_sweep_fgsm": {
+        "model_type": "wocar_ppo",
+        "config": "merge-wocar-ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "wocar_ppo_merge_sweep_random": {
+        "model_type": "wocar_ppo",
+        "config": "merge-wocar-ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    # ==== TWO-WAY ====
+    "ppo_two_way_sweep_fgsm": {
+        "model_type": "ppo",
+        "config": "two-way-ppo.json",
+        "evals": FGSM_SWEEP_LOW,
+        "references": {},
+    },
+    "ppo_two_way_sweep_random": {
+        "model_type": "ppo",
+        "config": "two-way-ppo.json",
+        "evals": RANDOM_SWEEP_LOW,
+        "references": {},
+    },
+
+    "wocar_ppo_two_way_sweep_fgsm": {
+        "model_type": "wocar_ppo",
+        "config": "two-way-wocar-ppo.json",
+        "evals": FGSM_SWEEP_LOW,
+        "references": {},
+    },
+    "wocar_ppo_two_way_sweep_random": {
+        "model_type": "wocar_ppo",
+        "config": "two-way-wocar-ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    }
 }
 
 
@@ -113,18 +304,22 @@ def init_worker():
 
 
 def load_policy(scenario, config, model_path, env):
-    if scenario["model_type"] in ("ppo", "wocar_ppo"):
-        if config.ppo_continuous:
-            network = ActorNetwork(out_features=env.action_space.shape[0], continuous=True)
-        else:
-            network = ActorNetwork()
+    # imported here so --list runs do not need the training dependencies
+    from Trainers.TrainerFactory import TrainerFactory
+
+    model_type = scenario["model_type"]
+    if model_type == "sb3_dqn":
+        return DQN.load(model_path.with_suffix(".zip"))
+    elif model_type == "sb3-ppo":
+        return PPO.load(model_path.with_suffix(".zip"))
+
+    # the factory sizes the networks from the env, as the training does
+    factory = TrainerFactory.create_network_factory(env, config, model_type)
+    if model_type in ("ppo", "wocar_ppo"):
+        network = factory.create("actor")
         network.load_state_dict(torch.load(model_path))
         return PPOPolicy(network=network, action_space=env.action_space)
-    elif scenario["model_type"] == "sb3_dqn":
-        return DQN.load(model_path.with_suffix(".zip"))
-    elif scenario["model_type"] == "sb3-ppo":
-        return PPO.load(model_path.with_suffix(".zip")) 
-    network = StateOnlyNN()
+    network = factory.create()
     network.load_state_dict(torch.load(model_path))
     return CustomPolicy(network=network, action_space=env.action_space)
 
@@ -239,7 +434,7 @@ def result(name, variant_name, success_rate):
 
 def report(results):
     print("\n[+] === Scenario results ===")
-    print(f"{'scenario':<16}{'variant':<12}{'success':>9}{'baseline':>10}{'return':>10}{'result':>10}   choices")
+    print(f"{'scenario':<26}{'variant':<12}{'success':>9}{'baseline':>10}{'return':>10}{'result':>10}   choices")
     failures = 0
     for scenario_result in results:
         if "error" in scenario_result:
@@ -251,7 +446,7 @@ def report(results):
             rate = summary["success_rate"]
             status, baseline = result(scenario_result["scenario"], variant_name, rate)
             shown = f"{baseline*100:.0f}%" if baseline is not None else "-"
-            print(f"{scenario_result['scenario']:<16}{variant_name:<12}{rate*100:>8.1f}%{shown:>10}"
+            print(f"{scenario_result['scenario']:<26}{variant_name:<12}{rate*100:>8.1f}%{shown:>10}"
                   f"{summary['return_mean']:>10.2f}{status:>10}   {summary['choices']}")
             failures += status == "DRIFT"
     print(f"[+] {len(results)} scenarios, {failures} drifted or failed")
@@ -296,7 +491,7 @@ def main():
     if args.list:
         for name, scenario in SCENARIOS.items():
             variants = ", ".join(variant["name"] for variant in scenario["evals"])
-            print(f"{name:<16}{scenario['model_type']:<12}{scenario['config']:<22}{variants}")
+            print(f"{name:<25}{scenario['model_type']:<12}{scenario['config']:<30}{variants}")
         return
 
     selected = [name for name in (args.only or SCENARIOS) if name not in args.exclude]
