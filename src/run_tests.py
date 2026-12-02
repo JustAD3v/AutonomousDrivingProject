@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import time
+import math
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -136,6 +137,48 @@ SCENARIOS = {
         "references": {"clean": None, "fgsm_10": None, "random_80": None},
     },
 
+    # ==== INTERSECTION ====
+    "ppo_intersection": {
+        "model_type": "ppo",
+        "config": "intersection-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_intersection": {
+        "model_type": "wocar_ppo",
+        "config": "intersection-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # ==== TWO-WAY ====
+    "ppo_two_way": {
+        "model_type": "ppo",
+        "config": "two-way-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_two_way": {
+        "model_type": "wocar_ppo",
+        "config": "two-way-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # ==== U-TURN ====
+    "ppo_u_turn": {
+        "model_type": "ppo",
+        "config": "u-turn-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_u_turn": {
+        "model_type": "wocar_ppo",
+        "config": "u-turn-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
     # =========================================
 
     # =========== SWEEP FOR GRAPHS ============
@@ -206,7 +249,8 @@ def load_policy(scenario, config, model_path, env):
         if config.ppo_continuous:
             network = ActorNetwork(out_features=env.action_space.shape[0], continuous=True)
         else:
-            network = ActorNetwork()
+            observation_size = math.prod(env.observation_space.shape)
+            network = ActorNetwork(in_features=observation_size, out_features=env.action_space.n)
         network.load_state_dict(torch.load(model_path))
         return PPOPolicy(network=network, action_space=env.action_space)
     elif scenario["model_type"] == "sb3_dqn":
