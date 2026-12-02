@@ -11,7 +11,6 @@ import json
 import subprocess
 import sys
 import time
-import math
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -23,8 +22,6 @@ from Trainers.TrainConfig import TrainConfig
 from Evaluator.Evaluator import Evaluator
 from Policies.CustomPolicy import CustomPolicy
 from Policies.PPOPolicy import PPOPolicy
-from Networks.StateOnlyNN import StateOnlyNN
-from Networks.ActorNetwork import ActorNetwork
 from Utils.EnvFactory import EnvFactory
 from Adversarial.RandomAdversarial import RandomAdversarial
 from Adversarial.FGSMAdversarial import FGSMAdversarial
@@ -245,19 +242,22 @@ def init_worker():
 
 
 def load_policy(scenario, config, model_path, env):
-    if scenario["model_type"] in ("ppo", "wocar_ppo"):
-        if config.ppo_continuous:
-            network = ActorNetwork(out_features=env.action_space.shape[0], continuous=True)
-        else:
-            observation_size = math.prod(env.observation_space.shape)
-            network = ActorNetwork(in_features=observation_size, out_features=env.action_space.n)
+    # imported here so --list runs do not need the training dependencies
+    from Trainers.TrainerFactory import TrainerFactory
+
+    model_type = scenario["model_type"]
+    if model_type == "sb3_dqn":
+        return DQN.load(model_path.with_suffix(".zip"))
+    elif model_type == "sb3-ppo":
+        return PPO.load(model_path.with_suffix(".zip"))
+
+    # the factory sizes the networks from the env, as the training does
+    factory = TrainerFactory.create_network_factory(env, config, model_type)
+    if model_type in ("ppo", "wocar_ppo"):
+        network = factory.create("actor")
         network.load_state_dict(torch.load(model_path))
         return PPOPolicy(network=network, action_space=env.action_space)
-    elif scenario["model_type"] == "sb3_dqn":
-        return DQN.load(model_path.with_suffix(".zip"))
-    elif scenario["model_type"] == "sb3-ppo":
-        return PPO.load(model_path.with_suffix(".zip")) 
-    network = StateOnlyNN()
+    network = factory.create()
     network.load_state_dict(torch.load(model_path))
     return CustomPolicy(network=network, action_space=env.action_space)
 
