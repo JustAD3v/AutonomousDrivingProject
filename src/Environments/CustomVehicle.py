@@ -5,7 +5,7 @@ from highway_env.vehicle.behavior import IDMVehicle
 # to use it in env config 
 """
 custom_config = {
-    "other_vehicles_type": "CustomVehicles.CustomVehicle.CustomIDMVehicle",
+    "other_vehicles_type": "Environments.CustomVehicle.CustomIDMVehicle",
 }
 """
 
