@@ -12,8 +12,8 @@ from Trainers.PPOBufferExtended import PPOBufferExtended
 from Trainers.TrainResult import TrainResult
 from Utils.Timer import Timer
 
-from auto_LiRPA import BoundedModule, BoundedTensor
-from auto_LiRPA.perturbations import PerturbationLpNorm
+# from auto_LiRPA import BoundedModule, BoundedTensor
+# from auto_LiRPA.perturbations import PerturbationLpNorm
 
 # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
 DEBUG = True
