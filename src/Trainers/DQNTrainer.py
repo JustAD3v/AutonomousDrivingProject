@@ -9,6 +9,7 @@ from Trainers.TrainConfig import TrainConfig
 from Trainers.ReplayBuffer import ReplayBuffer
 from Trainers.TrainResult import TrainResult
 from Utils.Timer import Timer
+from Utils.EnvFactory import EnvFactory
 
 class DQNTrainer:
     def __init__(self, 
@@ -25,7 +26,7 @@ class DQNTrainer:
         if env is not None:
             self.env = env
         else:
-            self.env = gym.make(env_name, config=env_config)
+            self.env = EnvFactory.make(env_name, env_config)
             
         self.config = config
         self.policy = policy

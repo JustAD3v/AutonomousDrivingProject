@@ -6,10 +6,21 @@ from Environments.EnvWrapper import EnvWrapper
 from types import MethodType
 
 class EnvFactory:
+    # two-way-v0 has no "duration" in its config: its episode length comes from
+    # the TimeLimit wrapper registered with max_episode_steps=15, which is too low.
+    TWO_WAY_MAX_EPISODE_STEPS = 30
+
     @staticmethod
     def create(config, render_mode=None):
-        env = gym.make(config.env_name, config=EnvFactory.env_config(config), render_mode=render_mode)
         # env_name = "custom-highway-v0" if config.custom_env else config.env_name
+        return EnvFactory.make(config.env_name, EnvFactory.env_config(config), render_mode)
+
+    @staticmethod
+    def make(env_name, env_config, render_mode=None):
+        if env_name == "two-way-v0":
+            env = gym.make(env_name, config=env_config, render_mode=render_mode, max_episode_steps=EnvFactory.TWO_WAY_MAX_EPISODE_STEPS)
+        else:
+            env = gym.make(env_name, config=env_config, render_mode=render_mode)
         return EnvFactory.wrap(env)
 
     @staticmethod
