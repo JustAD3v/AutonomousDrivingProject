@@ -372,7 +372,7 @@ def result(name, variant_name, success_rate):
 
 def report(results):
     print("\n[+] === Scenario results ===")
-    print(f"{'scenario':<16}{'variant':<12}{'success':>9}{'baseline':>10}{'return':>10}{'result':>10}   choices")
+    print(f"{'scenario':<26}{'variant':<12}{'success':>9}{'baseline':>10}{'return':>10}{'result':>10}   choices")
     failures = 0
     for scenario_result in results:
         if "error" in scenario_result:
@@ -384,7 +384,7 @@ def report(results):
             rate = summary["success_rate"]
             status, baseline = result(scenario_result["scenario"], variant_name, rate)
             shown = f"{baseline*100:.0f}%" if baseline is not None else "-"
-            print(f"{scenario_result['scenario']:<16}{variant_name:<12}{rate*100:>8.1f}%{shown:>10}"
+            print(f"{scenario_result['scenario']:<26}{variant_name:<12}{rate*100:>8.1f}%{shown:>10}"
                   f"{summary['return_mean']:>10.2f}{status:>10}   {summary['choices']}")
             failures += status == "DRIFT"
     print(f"[+] {len(results)} scenarios, {failures} drifted or failed")
@@ -429,7 +429,7 @@ def main():
     if args.list:
         for name, scenario in SCENARIOS.items():
             variants = ", ".join(variant["name"] for variant in scenario["evals"])
-            print(f"{name:<16}{scenario['model_type']:<12}{scenario['config']:<22}{variants}")
+            print(f"{name:<25}{scenario['model_type']:<12}{scenario['config']:<30}{variants}")
         return
 
     selected = [name for name in (args.only or SCENARIOS) if name not in args.exclude]
