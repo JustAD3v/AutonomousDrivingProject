@@ -458,8 +458,7 @@ class WocaRPPO:
             self._debug_log("REG",
                             reg=reg.mean().item(),
                             dist_mean=max_dist.mean().item(),
-                            dist_max=max_dist.max().item(),
-                            w_mean=w_states.mean().item())
+                            dist_max=max_dist.max().item())
         # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
 
         return reg.mean()
