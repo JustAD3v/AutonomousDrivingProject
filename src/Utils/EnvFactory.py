@@ -2,6 +2,7 @@ import gymnasium as gym
 import highway_env
 
 from Environments.CustomHighwayEnv import CustomHighwayEnv
+from Environments.ConstrainedHighwayEnv import ConstrainedHighwayEnv
 from Environments.EnvWrapper import EnvWrapper
 from types import MethodType
 

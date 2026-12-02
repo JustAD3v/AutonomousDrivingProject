@@ -9,7 +9,8 @@ class EnvWrapper(gym.Wrapper):
     def step(self, action):
         obs, reward, term, trunc, info = self.env.step(action)
         info["success"] = bool(self.success_condition(obs, reward, term, trunc, info))
-        info["cost"] = 0.0 #float(self.cost_condition(self, obs, reward, term, trunc, info))
+        # a constrained env reports its own cost from _info, don't overwrite it
+        info.setdefault("cost", 0.0)
         return obs, reward, term, trunc, info
 
     @staticmethod

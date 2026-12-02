@@ -47,9 +47,9 @@ def main():
     parser.add_argument(
         "--model_type",
         type=str,
-        choices=["dqn", "sb3_dqn", "wocar_dqn", "ppo", "wocar_ppo", "sb3-ppo"],
+        choices=["dqn", "sb3_dqn", "wocar_dqn", "ppo", "wocar_ppo", "lagrangian_ppo", "sb3-ppo"],
         default="dqn",
-        metavar="{dqn,sb3_dqn,wocar_dqn,ppo,wocar_ppo,sb3-ppo}",
+        metavar="{dqn,sb3_dqn,wocar_dqn,ppo,wocar_ppo,lagrangian_ppo,sb3-ppo}",
     )
     parser.add_argument(
         "--net_file",
@@ -235,7 +235,7 @@ def main():
                 ).create()
                 model.load_state_dict(torch.load(NETWORK_FILE))
                 policy = CustomPolicy(network=model, action_space=env.action_space)
-            case "ppo" | "wocar_ppo":
+            case "ppo" | "wocar_ppo" | "lagrangian_ppo":
                 model = TrainerFactory.create_network_factory(
                     env, train_config, MODEL_TYPE
                 ).create("actor")

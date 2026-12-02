@@ -92,11 +92,6 @@ def collector_worker(env_name, env_config, buffer_size, policy, device, critic_n
     return buffer
 
 class LagrangianPPOTrainer:
-    """PPO-Lagrangian (Ray et al. 2019), the constrained core of arXiv:2210.07573.
-
-    Standalone copy of PPOTrainer: solves  max J^R  s.t.  J^C <= cost_limit
-    with  L = J^R - lambda * (J^C - d)  and  lambda <- [lambda - eta * (J^C - d)]_+.
-    """
 
     def __init__(self,
                  config: TrainConfig,

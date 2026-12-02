@@ -47,7 +47,6 @@ class TrainConfig:
         self.ppo_minibatch_size = None # default takes the whole buffer
         self.ppo_continuous = False
         self.cost_limit = 0.02
-        self.cost_speed_min = 20.0   
         self.cost_gamma = 0.95
         self.cost_lm = 0.8
         self.lagrange_init = 1.0
@@ -330,10 +329,6 @@ class TrainConfigBuilder:
     # ---- Lagrangian PPO ----
     def cost_limit(self, value):
         self._config.cost_limit = value
-        return self
-
-    def cost_speed_min(self, value):
-        self._config.cost_speed_min = value
         return self
 
     def cost_gamma(self, value):

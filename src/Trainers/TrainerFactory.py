@@ -14,7 +14,7 @@ class TrainerFactory:
         from Networks.NetworkFactory import NetworkFactory
         from Networks.StateOnlyNN import StateOnlyNN
 
-        if trainer_type in ("ppo", "wocar_ppo"):
+        if trainer_type in ("ppo", "wocar_ppo", "lagrangian_ppo"):
             from Networks.ActorNetwork import ActorNetwork
             from Networks.CriticNetwork import CriticNetwork
             from Networks.WocaPPONN import WocaPPONN
@@ -214,6 +214,36 @@ class TrainerFactory:
                 )
                 return TrainerWrapper(trainer=trainer, trainer_type=trainer_type, config=config, seed=seed)
             
+            case "lagrangian_ppo":
+                from Trainers.LagrangianPPOTrainer import LagrangianPPOTrainer
+                from Policies.PPOPolicy import PPOPolicy
+
+                actor_network = network_factory.create("actor")
+                critic_network = network_factory.create("critic")
+                # the cost critic has the same shape as the reward critic
+                cost_critic_network = network_factory.create("critic")
+
+                if config.pretrained_net is not None or config.pretrained_critic_net is not None:
+                    import torch
+                    if config.pretrained_net is not None:
+                        actor_network.load_state_dict(torch.load(config.pretrained_net))
+                    if config.pretrained_critic_net is not None:
+                        critic_network.load_state_dict(torch.load(config.pretrained_critic_net))
+                    print(f"[+] Lagrangian PPO networks warm started from : {config.pretrained_net} / {config.pretrained_critic_net}")
+
+                policy = PPOPolicy(network=actor_network, action_space=env.action_space)
+
+                trainer = LagrangianPPOTrainer(
+                    config=config,
+                    env_name=config.env_name,
+                    actor_network=actor_network,
+                    critic_network=critic_network,
+                    cost_critic_network=cost_critic_network,
+                    policy=policy,
+                    env=env,
+                )
+                return TrainerWrapper(trainer=trainer, trainer_type=trainer_type, config=config, seed=seed)
+
             case "wocar_ppo":
                 from Trainers.WocaRPPO import WocaRPPO
                 from Policies.PPOPolicy import PPOPolicy

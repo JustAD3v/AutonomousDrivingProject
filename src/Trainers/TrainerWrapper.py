@@ -31,23 +31,26 @@ class TrainerWrapper:      #did we remove callback=None by accident?
                 torch.save(self.trainer.target_net.state_dict(), path)
             case "wocar_dqn":
                 torch.save(self.trainer.robust_net.state_dict(), path)
-            case "ppo":
+            case "ppo" | "lagrangian_ppo":
                 torch.save(self.trainer.actor_network.state_dict(), path)
             case "wocar_ppo":
                 torch.save(self.trainer.robust_actor_network.state_dict(), path)
             case _:
                 self.trainer.save(path)
         print(f"[+] Target network saved to file : {path}")
-        if self.trainer_type in ("ppo", "wocar_ppo"):
+        if self.trainer_type in ("ppo", "wocar_ppo", "lagrangian_ppo"):
             torch.save(self.trainer.critic_network.state_dict(), f"{path}_critic")
             print(f"[+] Critic network saved to file : {path}_critic")
+        if self.trainer_type == "lagrangian_ppo":
+            torch.save(self.trainer.cost_critic_network.state_dict(), f"{path}_cost_critic")
+            print(f"[+] Cost critic network saved to file : {path}_cost_critic")
 
 
     def predict(self, state, deterministic=True):
         match self.trainer_type:
             case "sb3_dqn" | "sb3-ppo":
                 return self.trainer.predict(state, deterministic=deterministic)
-            case "ppo" | "wocar_ppo":
+            case "ppo" | "wocar_ppo" | "lagrangian_ppo":
                 action, _ = self.trainer.policy.predict(state, deterministic=deterministic)
                 return self.trainer.policy.to_env_action(action)
             case _:
