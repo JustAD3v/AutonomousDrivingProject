@@ -45,8 +45,12 @@ CLEAN = {"name": "clean", "attack": None, "attack_bound": 0.0}
 FGSM_50 = {"name": "fgsm_50", "attack": "fgsm", "attack_bound": 0.5}
 FGSM_10 = {"name": "fgsm_10", "attack": "fgsm", "attack_bound": 0.1}
 RANDOM_80 = {"name": "random_80", "attack": "random", "attack_bound": 0.8}
+FGSM_SWEEP = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in range(0, 40, 5)]
+RANDOM_SWEEP = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in range(0, 100, 10)]
+
 
 SCENARIOS = {
+    # ========== ALL HIGHWAY VERSIONS ========== 
     "dqn": {
         "model_type": "dqn",
         "config": "dqn.json",
@@ -69,7 +73,7 @@ SCENARIOS = {
         "model_type": "ppo",
         "config": "ppo.json",
         "evals": [CLEAN, FGSM_50, FGSM_10, RANDOM_80],
-        "references": {"clean": 0.95, "fgsm_50": 0.04, "fgsm_10": None, "random_80": 0.74},
+        "references": {"clean": 1.0, "fgsm_50": 0.38, "fgsm_10": 0.43, "random_80": 0.75},
     },
     "ppo_highway": {
         "model_type": "ppo",
@@ -93,7 +97,7 @@ SCENARIOS = {
         "model_type": "wocar_ppo",
         "config": "wocar_ppo.json",
         "evals": [CLEAN, FGSM_10, RANDOM_80],
-        "references": {"clean": 0.98, "fgsm_10": 0.85, "random_80": 0.90},
+        "references": {"clean": 0.95, "fgsm_10": 0.97, "random_80": 0.92},
     },
     "wocar_ppo_continuous": {
         "model_type": "wocar_ppo",
@@ -101,6 +105,91 @@ SCENARIOS = {
         "evals": [CLEAN, FGSM_10, RANDOM_80],
         "references": {"clean": 0.90, "fgsm_10": 0.12, "random_80": 0.02},
     },
+
+    # ========== OTHER ENVS ================
+
+    # ==== MERGE ====
+    "ppo_merge": {
+        "model_type": "ppo",
+        "config": "merge-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_merge": {
+        "model_type": "wocar_ppo",
+        "config": "merge-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # ==== ROUNDABOUT ====
+    "ppo_roundabout": {
+        "model_type": "ppo",
+        "config": "roundabout-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+    "wocar_ppo_roundabout": {
+        "model_type": "wocar_ppo",
+        "config": "roundabout-wocar-ppo.json",
+        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+    },
+
+    # =========================================
+
+    # =========== SWEEP FOR GRAPHS ============
+    "dqn_sweep_fgsm": {
+        "model_type": "dqn",
+        "config": "dqn.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "dqn_sweep_random": {
+        "model_type": "dqn",
+        "config": "dqn.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "wocar_dqn_sweep_fgsm": {
+        "model_type": "wocar_dqn",
+        "config": "wocar_dqn.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "wocar_dqn_sweep_random": {
+        "model_type": "wocar_dqn",
+        "config": "wocar_dqn.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "ppo_sweep_fgsm": {
+        "model_type": "ppo",
+        "config": "ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "ppo_sweep_random": {
+        "model_type": "ppo",
+        "config": "ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "wocar_ppo_sweep_fgsm": {
+        "model_type": "wocar_ppo",
+        "config": "wocar_ppo.json",
+        "evals": FGSM_SWEEP,
+        "references": {},
+    },
+    "wocar_ppo_sweep_random": {
+        "model_type": "wocar_ppo",
+        "config": "wocar_ppo.json",
+        "evals": RANDOM_SWEEP,
+        "references": {},
+    }
 }
 
 
