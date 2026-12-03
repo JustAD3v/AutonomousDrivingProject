@@ -1,11 +1,21 @@
+"""Small widgets shared between the panels."""
 import os
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIntValidator
 from PyQt6.QtWidgets import (
     QWidget, QHBoxLayout, QLineEdit, QPushButton, QFileDialog, QComboBox
 )
 
-MODEL_TYPES = ["dqn", "sb3_dqn", "wocar_dqn", "ppo", "wocar_ppo", "sb3-ppo"]
+# --model_type value -> name shown to the user
+MODEL_NAMES = {
+    "dqn": "DQN (project's implementation)",
+    "sb3_dqn": "DQN (Stable-Baselines3 library)",
+    "wocar_dqn": "Robust DQN (WocaR, project's implementation)",
+    "ppo": "PPO (our implementation)",
+    "wocar_ppo": "Robust PPO (WocaR, project's implementation)",
+    "sb3-ppo": "PPO (Stable-Baselines3 library)",
+}
 
 
 class PathInput(QWidget):
@@ -56,12 +66,22 @@ def seed_input():
 
 def model_type_combo():
     combo = QComboBox()
-    combo.addItems(MODEL_TYPES)
+    for model_type, name in MODEL_NAMES.items():
+        combo.addItem(name, model_type)
+        combo.setItemData(
+            combo.count() - 1, f"Technical name: {model_type}", Qt.ItemDataRole.ToolTipRole
+        )
     return combo
 
 
-def config_path_input():
+def set_model_type(combo, model_type):
+    index = combo.findData(model_type)
+    if index >= 0:
+        combo.setCurrentIndex(index)
+
+
+def config_path_input():   
     return PathInput(
         "Select JSON Config", start=os.getcwd(), file_filter="JSON Files (*.json)",
-        placeholder=" ",
+        placeholder="Optional (program defaults)",
     )

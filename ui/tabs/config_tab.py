@@ -7,8 +7,9 @@ from PyQt6.QtWidgets import (
     QComboBox, QCheckBox, QLineEdit, QPushButton, QLabel, QFileDialog, QMessageBox
 )
 
+from ui.widgets import model_type_combo
 from ui.config_schema import (
-    ALGORITHMS, ENV_SECTION, FIELDS,
+    ENV_SECTION, FIELDS,
     sections, get_value, to_text, build_config,
 )
 
@@ -28,8 +29,7 @@ class ConfigTab(QWidget):
         self.loaded_file = None  # (name, config) once a file has been loaded
 
         top = QFormLayout()
-        self.algorithm_combo = QComboBox()
-        self.algorithm_combo.addItems(ALGORITHMS.keys())
+        self.algorithm_combo = model_type_combo()
         self.algorithm_combo.textActivated.connect(self.show_current)
 
         button_row = QHBoxLayout()
@@ -91,7 +91,8 @@ class ConfigTab(QWidget):
             QMessageBox.critical(self, "Error", f"Could not load file: {e}")
 
     def show_config(self, config, source):
-        algorithm = self.algorithm_combo.currentText()
+        """Rebuild the form with the settings of the selected algorithm."""
+        algorithm = self.algorithm_combo.currentData()
         content = QWidget()
         content_layout = QVBoxLayout(content)
         fields = {}
@@ -174,7 +175,7 @@ class ConfigTab(QWidget):
             with open(filename, "w") as f:
                 json.dump(config_data, f, indent=4)
 
-            self.config_saved.emit(filename, self.algorithm_combo.currentText())
+            self.config_saved.emit(filename, self.algorithm_combo.currentData())
             QMessageBox.information(
                 self,
                 "Success",

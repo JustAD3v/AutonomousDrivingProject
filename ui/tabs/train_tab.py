@@ -1,7 +1,10 @@
 import os
 
 from PyQt6.QtWidgets import QWidget, QFormLayout, QCheckBox
-from ui.widgets import PathInput, seed_input, model_type_combo, config_path_input
+
+from ui.widgets import (
+    PathInput, seed_input, model_type_combo, set_model_type, config_path_input
+)
 
 
 class TrainTab(QWidget):
@@ -15,7 +18,7 @@ class TrainTab(QWidget):
         # The program never picks a location. The file explorer opens in the
         # project folder, when training starts (or earlier with Browse).
         self.save_input = PathInput(
-            "Save Model As", mode="save", start=os.getcwd(), placeholder=" "
+            "Save Model As", mode="save", start=os.getcwd(), placeholder="Save Folder"
         )
         self.seed_input = seed_input()
         self.parallel_chk = QCheckBox("Parallel sample collection (--parallel)")
@@ -43,10 +46,9 @@ class TrainTab(QWidget):
 
     def apply_config(self, path, model_type):
         self.config_input.set_text(path)
-        self.model_combo.setCurrentText(model_type)
+        set_model_type(self.model_combo, model_type)
 
     def ensure_save_path(self):
-       
         if self.sweep_chk.isChecked() or self.save_input.text():
             return True
         self.save_input.browse()
@@ -57,7 +59,7 @@ class TrainTab(QWidget):
 
     def values(self):
         return {
-            "model_type": self.model_combo.currentText(),
+            "model_type": self.model_combo.currentData(),
             "config": self.config_input.text(),
             "net_file": self.save_input.text(),
             "seed": self.seed_input.text().strip(),

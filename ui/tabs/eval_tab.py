@@ -11,7 +11,7 @@ class EvalTab(QWidget):
         self.model_combo = model_type_combo()
         self.config_input = config_path_input()
         self.load_input = PathInput(
-            "Select Model File", text=" "
+            "Select Model File", placeholder="Models Folder"
         )
         self.seed_input = seed_input()
 
@@ -55,7 +55,7 @@ class EvalTab(QWidget):
 
     def values(self):
         return {
-            "model_type": self.model_combo.currentText(),
+            "model_type": self.model_combo.currentData(),
             "config": self.config_input.text(),
             "net_file": self.load_input.text(),
             "seed": self.seed_input.text().strip(),
