@@ -9,13 +9,13 @@ class TrainTab(QWidget):
         form = QFormLayout(self)
 
         self.save_input = PathInput(
-            "Save Model As", mode="save", placeholder="Decide later" #Bring up where to save
+            "Save Model As", mode="save", placeholder=" " 
         )
         self.seed_input = seed_input()
         self.parallel_chk = QCheckBox("Parallel sample collection (--parallel)")
         self.sweep_chk = QCheckBox("Sweep runs, experimental (--sweep)")
         self.model_dir_input = PathInput(
-            "Select Sweep Model Folder", mode="dir", placeholder="./models"
+            "Select Sweep Model Folder", mode="dir", placeholder=" "
         )
 
         form.addRow("Save Model To (--net_file):", self.save_input)
