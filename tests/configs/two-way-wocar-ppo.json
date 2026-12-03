@@ -48,7 +48,7 @@
     "ppo_nworkers": 8,
     "ppo_minibatch_size": null,
     "ppo_continuous": false,
-    "log_freq": 1,
+    "log_freq": 20,
     "parallel": true,
     "total_timesteps": 200000,
     "n_steps": 2048,

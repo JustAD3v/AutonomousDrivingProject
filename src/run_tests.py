@@ -159,13 +159,13 @@ SCENARIOS = {
         "model_type": "ppo",
         "config": "two-way-ppo.json",
         "evals": [CLEAN, FGSM_10, RANDOM_80],
-        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+        "references": {"clean": 1, "fgsm_10": 0, "random_80": 0.02},
     },
     "wocar_ppo_two_way": {
         "model_type": "wocar_ppo",
         "config": "two-way-wocar-ppo.json",
         "evals": [CLEAN, FGSM_10, RANDOM_80],
-        "references": {"clean": None, "fgsm_10": None, "random_80": None},
+        "references": {"clean": 0.64, "fgsm_10": 0, "random_80": 0.04},
     },
 
     # ==== U-TURN ====
