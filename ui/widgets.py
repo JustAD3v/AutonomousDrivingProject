@@ -1,10 +1,14 @@
+import os
+
 from PyQt6.QtGui import QIntValidator
-from PyQt6.QtWidgets import QWidget, QHBoxLayout, QLineEdit, QPushButton, QFileDialog
+from PyQt6.QtWidgets import (
+    QWidget, QHBoxLayout, QLineEdit, QPushButton, QFileDialog, QComboBox
+)
+
+MODEL_TYPES = ["dqn", "sb3_dqn", "wocar_dqn", "ppo", "wocar_ppo", "sb3-ppo"]
 
 
 class PathInput(QWidget):
-   
-
     def __init__(self, title, mode="open", start="models",
                  file_filter="All Files (*)", text="", placeholder="", parent=None):
         super().__init__(parent)
@@ -48,3 +52,16 @@ def seed_input():
     edit.setValidator(QIntValidator(0, 999999999))
     edit.setPlaceholderText("Optional")
     return edit
+
+
+def model_type_combo():
+    combo = QComboBox()
+    combo.addItems(MODEL_TYPES)
+    return combo
+
+
+def config_path_input():
+    return PathInput(
+        "Select JSON Config", start=os.getcwd(), file_filter="JSON Files (*.json)",
+        placeholder=" ",
+    )

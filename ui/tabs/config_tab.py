@@ -25,7 +25,7 @@ class ConfigTab(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
-        self.loaded_file = None  
+        self.loaded_file = None  # (name, config) once a file has been loaded
 
         top = QFormLayout()
         self.algorithm_combo = QComboBox()
@@ -62,6 +62,7 @@ class ConfigTab(QWidget):
     # ---- loading -----------------------------------------------------------
 
     def show_current(self):
+        """Show the loaded file, or the program defaults if there is none."""
         if self.loaded_file:
             name, config = self.loaded_file
             self.show_config(config, f"File: {name}")
@@ -178,7 +179,7 @@ class ConfigTab(QWidget):
                 self,
                 "Success",
                 f"Config successfully saved to:\n{filename}\n\n"
-                "The path and model type have been applied under Setup.",
+                "The path and model type have been applied to the Train tab.",
             )
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Could not save file: {e}")

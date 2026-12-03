@@ -1,3 +1,4 @@
+"""Main window: wires the setup panel, tabs, terminal panel and subprocess worker together."""
 import os
 
 from PyQt6.QtCore import Qt
@@ -9,7 +10,6 @@ from PyQt6.QtWidgets import (
 from ui.worker import SubprocessWorker
 from ui.terminal_panel import TerminalPanel
 from ui.command_builder import build_train_command, build_eval_command
-from ui.setup_panel import SetupPanel
 from ui.tabs.train_tab import TrainTab
 from ui.tabs.eval_tab import EvalTab
 from ui.tabs.config_tab import ConfigTab
@@ -19,7 +19,7 @@ from ui.tabs.help_tab import HelpTab
 class HighwayGUI(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Autonomous Driving DRL Studio")
+        self.setWindowTitle("Autonomous Driving DRL")
         self.resize(1280, 700)
         self.worker = None
         self.current_dir = os.getcwd()
@@ -45,13 +45,11 @@ class HighwayGUI(QMainWindow):
         group = QGroupBox("Options")
         layout = QVBoxLayout(group)
 
-        self.setup_panel = SetupPanel()
-        layout.addWidget(self.setup_panel)
-
         self.train_tab = TrainTab()
         self.eval_tab = EvalTab()
         self.config_tab = ConfigTab()
-        self.config_tab.config_saved.connect(self.setup_panel.apply_config)
+        # A saved JSON config is applied automatically to the Train tab.
+        self.config_tab.config_saved.connect(self.train_tab.apply_config)
 
         self.tabs = QTabWidget()
         self.tabs.addTab(self.train_tab, "Train")
@@ -101,15 +99,21 @@ class HighwayGUI(QMainWindow):
             self.terminal.append("[GUI] A process is already running. Stop it first.")
             return
 
-        setup = self.setup_panel.values()
+        training = self.tabs.currentWidget() is self.train_tab
+        # Ask where to save before building the command, cancel stops the run.
+        if training and not self.train_tab.ensure_save_path():
+            self.terminal.append("[GUI] Training cancelled: no save location chosen.")
+            return
         try:
-            if self.tabs.currentWidget() is self.train_tab:
-                cmd = build_train_command(setup, self.train_tab.values())
+            if training:
+                cmd = build_train_command(self.train_tab.values())
             else:
-                cmd = build_eval_command(setup, self.eval_tab.values())
+                cmd = build_eval_command(self.eval_tab.values())
         except ValueError as e:
             self.terminal.append(f"[GUI] {e}")
             return
+        if training:
+            self.train_tab.clear_save_path()
         self.start_worker(cmd)
 
     def start_worker(self, cmd):
@@ -119,12 +123,13 @@ class HighwayGUI(QMainWindow):
         self.worker = SubprocessWorker(cmd, cwd=self.current_dir)
         self.worker.log_signal.connect(self.terminal.append)
         self.worker.finished_signal.connect(self.on_process_finished)
+        # finished fires once the thread has really stopped.
         self.worker.finished.connect(self.update_run_button)
         self.worker.start()
 
     def stop_command(self):
         if self.worker:
-            # One press is enough so repeated clicks do nothing.
+            # One press is enough; disable so repeated clicks do nothing.
             self.stop_btn.setEnabled(False)
             self.terminal.append("\n[GUI] Terminating process...")
             self.worker.stop()
@@ -134,6 +139,7 @@ class HighwayGUI(QMainWindow):
         self.stop_btn.setEnabled(False)
 
     def closeEvent(self, event):
+        # Don't leave an evaluation (and its render window) running behind us.
         if self.worker and self.worker.isRunning():
             self.worker.stop()
             self.worker.wait(3000)

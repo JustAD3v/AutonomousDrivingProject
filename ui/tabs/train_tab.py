@@ -1,6 +1,7 @@
-from PyQt6.QtWidgets import QWidget, QFormLayout, QCheckBox
+import os
 
-from ui.widgets import PathInput, seed_input
+from PyQt6.QtWidgets import QWidget, QFormLayout, QCheckBox
+from ui.widgets import PathInput, seed_input, model_type_combo, config_path_input
 
 
 class TrainTab(QWidget):
@@ -8,16 +9,23 @@ class TrainTab(QWidget):
         super().__init__(parent)
         form = QFormLayout(self)
 
+        self.model_combo = model_type_combo()
+        self.config_input = config_path_input()
+
+        # The program never picks a location. The file explorer opens in the
+        # project folder, when training starts (or earlier with Browse).
         self.save_input = PathInput(
-            "Save Model As", mode="save", placeholder=" " 
+            "Save Model As", mode="save", start=os.getcwd(), placeholder=" "
         )
         self.seed_input = seed_input()
         self.parallel_chk = QCheckBox("Parallel sample collection (--parallel)")
         self.sweep_chk = QCheckBox("Sweep runs, experimental (--sweep)")
         self.model_dir_input = PathInput(
-            "Select Sweep Model Folder", mode="dir", placeholder=" "
+            "Select Sweep Model Folder", mode="dir", placeholder="./models"
         )
 
+        form.addRow("Model Type:", self.model_combo)
+        form.addRow("JSON Config (--config):", self.config_input)
         form.addRow("Save Model To (--net_file):", self.save_input)
         form.addRow("Random Seed (--seed):", self.seed_input)
         form.addRow(self.parallel_chk)
@@ -33,8 +41,24 @@ class TrainTab(QWidget):
         self.save_input.setEnabled(not sweep)
         self.model_dir_input.setEnabled(sweep)
 
+    def apply_config(self, path, model_type):
+        self.config_input.set_text(path)
+        self.model_combo.setCurrentText(model_type)
+
+    def ensure_save_path(self):
+       
+        if self.sweep_chk.isChecked() or self.save_input.text():
+            return True
+        self.save_input.browse()
+        return bool(self.save_input.text())
+
+    def clear_save_path(self):
+        self.save_input.set_text("")
+
     def values(self):
         return {
+            "model_type": self.model_combo.currentText(),
+            "config": self.config_input.text(),
             "net_file": self.save_input.text(),
             "seed": self.seed_input.text().strip(),
             "parallel": self.parallel_chk.isChecked(),
