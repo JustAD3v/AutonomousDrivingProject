@@ -15,7 +15,7 @@ class EvalTab(QWidget):
         )
         self.seed_input = seed_input()
 
-        self.render_chk = QCheckBox("Render environment (--render_human)")
+        self.render_chk = QCheckBox("Render Live Visuals (--render_human)")
         self.render_chk.setChecked(True)
 
         self.delay_spin = QDoubleSpinBox()

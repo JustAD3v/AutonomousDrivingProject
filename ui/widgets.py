@@ -12,7 +12,7 @@ MODEL_NAMES = {
     "dqn": "DQN (project's implementation)",
     "sb3_dqn": "DQN (Stable-Baselines3 library)",
     "wocar_dqn": "Robust DQN (WocaR, project's implementation)",
-    "ppo": "PPO (our implementation)",
+    "ppo": "PPO (project's implementation)",
     "wocar_ppo": "Robust PPO (WocaR, project's implementation)",
     "sb3-ppo": "PPO (Stable-Baselines3 library)",
 }
