@@ -3,7 +3,8 @@ import os
 from PyQt6.QtWidgets import QWidget, QFormLayout, QCheckBox
 
 from ui.widgets import (
-    PathInput, seed_input, model_type_combo, set_model_type, config_path_input
+    PathInput, seed_input, model_type_combo, set_model_type, config_path_input,
+    continuous_checkbox, supports_continuous,
 )
 
 
@@ -13,6 +14,7 @@ class TrainTab(QWidget):
         form = QFormLayout(self)
 
         self.model_combo = model_type_combo()
+        self.continuous_chk = continuous_checkbox()
         self.config_input = config_path_input()
 
         # The program never picks a location. The file explorer opens in the
@@ -28,6 +30,7 @@ class TrainTab(QWidget):
         )
 
         form.addRow("Model Type:", self.model_combo)
+        form.addRow(self.continuous_chk)
         form.addRow("JSON Config (--config):", self.config_input)
         form.addRow("Save Model To (--net_file):", self.save_input)
         form.addRow("Random Seed (--seed):", self.seed_input)
@@ -36,6 +39,7 @@ class TrainTab(QWidget):
         form.addRow("Sweep Model Folder (--model_dir):", self.model_dir_input)
 
         self.sweep_chk.toggled.connect(self.update_enabled)
+        self.model_combo.currentIndexChanged.connect(self.update_enabled)
         self.update_enabled()
 
     def update_enabled(self):
@@ -43,6 +47,8 @@ class TrainTab(QWidget):
         sweep = self.sweep_chk.isChecked()
         self.save_input.setEnabled(not sweep)
         self.model_dir_input.setEnabled(sweep)
+        # Only the PPO models have a continuous action space.
+        self.continuous_chk.setEnabled(supports_continuous(self.model_combo.currentData()))
 
     def apply_config(self, path, model_type):
         self.config_input.set_text(path)
@@ -58,8 +64,11 @@ class TrainTab(QWidget):
         self.save_input.set_text("")
 
     def values(self):
+        model_type = self.model_combo.currentData()
         return {
-            "model_type": self.model_combo.currentData(),
+            "model_type": model_type,
+            # A ticked box is ignored while a model without continuous support is selected.
+            "continuous": self.continuous_chk.isChecked() and supports_continuous(model_type),
             "config": self.config_input.text(),
             "net_file": self.save_input.text(),
             "seed": self.seed_input.text().strip(),

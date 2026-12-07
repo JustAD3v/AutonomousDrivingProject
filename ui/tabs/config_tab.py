@@ -14,7 +14,7 @@ from ui.config_schema import (
 )
 
 ENVIRONMENTS = [
-    "highway-fast-v0", "highway-v0", "merge-v0",
+    "highway-fast-v0", "highway-v0", "merge-v0", "merge-v1", "exit-v0",
     "roundabout-v0", "parking-v0", "intersection-v0",
 ]
 

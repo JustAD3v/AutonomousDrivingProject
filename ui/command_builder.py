@@ -7,6 +7,9 @@ def _base_command(options):
     cmd = [sys.executable, MAIN_SCRIPT, "--model_type", options["model_type"]]
     if options["config"]:
         cmd.extend(["--config", options["config"]])
+    # Used for both training and evaluation; the two must match.
+    if options["continuous"]:
+        cmd.append("--continuous")
     return cmd
 
 
