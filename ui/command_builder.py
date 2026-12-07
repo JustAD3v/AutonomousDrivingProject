@@ -3,16 +3,19 @@ import sys
 MAIN_SCRIPT = "src/main.py"
 
 
-def _base_command(setup):
-    cmd = [sys.executable, MAIN_SCRIPT, "--model_type", setup["model_type"]]
-    if setup["config"]:
-        cmd.extend(["--config", setup["config"]])
+def _base_command(options):
+    cmd = [sys.executable, MAIN_SCRIPT, "--model_type", options["model_type"]]
+    if options["config"]:
+        cmd.extend(["--config", options["config"]])
+    # Used for both training and evaluation; the two must match.
+    if options["continuous"]:
+        cmd.append("--continuous")
     return cmd
 
 
-def build_train_command(setup, train):
-    """setup: SetupPanel.values(), train: TrainTab.values()."""
-    cmd = _base_command(setup)
+def build_train_command(train):
+    """train: TrainTab.values()."""
+    cmd = _base_command(train)
     cmd.append("--train")
 
     if train["seed"]:
@@ -33,8 +36,9 @@ def build_train_command(setup, train):
     return cmd
 
 
-def build_eval_command(setup, evaluation):
-    cmd = _base_command(setup)
+def build_eval_command(evaluation):
+    """evaluation: EvalTab.values()."""
+    cmd = _base_command(evaluation)
 
     if not evaluation["net_file"]:
         raise ValueError("Choose a model to load.")

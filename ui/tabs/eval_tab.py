@@ -1,6 +1,9 @@
 from PyQt6.QtWidgets import QWidget, QFormLayout, QCheckBox, QComboBox, QDoubleSpinBox
 
-from ui.widgets import PathInput, seed_input
+from ui.widgets import (
+    PathInput, seed_input, model_type_combo, config_path_input,
+    continuous_checkbox, supports_continuous,
+)
 
 
 class EvalTab(QWidget):
@@ -8,12 +11,15 @@ class EvalTab(QWidget):
         super().__init__(parent)
         form = QFormLayout(self)
 
+        self.model_combo = model_type_combo()
+        self.continuous_chk = continuous_checkbox()
+        self.config_input = config_path_input()
         self.load_input = PathInput(
-            "Select Model File", text="models/targetNetwork_trained"
+            "Select Model File", placeholder="Models Folder"
         )
         self.seed_input = seed_input()
 
-        self.render_chk = QCheckBox("Render environment (--render_human)")
+        self.render_chk = QCheckBox("Render Live Visuals (--render_human)")
         self.render_chk.setChecked(True)
 
         self.delay_spin = QDoubleSpinBox()
@@ -31,6 +37,9 @@ class EvalTab(QWidget):
         self.attack_bound_spin.setValue(0.2)
         self.attack_bound_spin.setSingleStep(0.05)
 
+        form.addRow("Model Type:", self.model_combo)
+        form.addRow(self.continuous_chk)
+        form.addRow("JSON Config (--config):", self.config_input)
         form.addRow("Model To Load (--net_file):", self.load_input)
         form.addRow("Random Seed (--seed):", self.seed_input)
         form.addRow(self.render_chk)
@@ -41,6 +50,7 @@ class EvalTab(QWidget):
 
         self.render_chk.toggled.connect(self.update_enabled)
         self.adversarial_chk.toggled.connect(self.update_enabled)
+        self.model_combo.currentIndexChanged.connect(self.update_enabled)
         self.update_enabled()
 
     def update_enabled(self):
@@ -48,9 +58,16 @@ class EvalTab(QWidget):
         attack = self.adversarial_chk.isChecked()
         self.attack_type_combo.setEnabled(attack)
         self.attack_bound_spin.setEnabled(attack)
+        # Only the PPO models have a continuous action space.
+        self.continuous_chk.setEnabled(supports_continuous(self.model_combo.currentData()))
 
     def values(self):
+        model_type = self.model_combo.currentData()
         return {
+            "model_type": model_type,
+            # A ticked box is ignored while a model without continuous support is selected.
+            "continuous": self.continuous_chk.isChecked() and supports_continuous(model_type),
+            "config": self.config_input.text(),
             "net_file": self.load_input.text(),
             "seed": self.seed_input.text().strip(),
             "render": self.render_chk.isChecked(),
