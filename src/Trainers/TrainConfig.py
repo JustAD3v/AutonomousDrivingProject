@@ -96,13 +96,18 @@ class TrainConfig:
             "train_freq": self.train_freq,
             "gradient_steps": 1,
             "target_update_interval": self.copy_freq,
+            "max_grad_norm": self.max_grad_norm,
             "verbose": 1,
             "policy_kwargs": self.policy_kwargs,
+            "exploration_initial_eps": self.epsilon_start,
+            "exploration_fraction": self.exploration_frac,
             "exploration_final_eps": self.epsilon_min,
             "seed": self.seed
         }
 
     def to_ppo_kwargs(self):
+        import torch
+
         return {
             "learning_rate": self.learning_rate,
             "n_steps": self.n_steps,
@@ -114,8 +119,10 @@ class TrainConfig:
             "ent_coef": self.ent_coef,
             "vf_coef": self.vf_coef,
             "max_grad_norm": self.max_grad_norm,
-            # separate actor (pi) and critic (vf) networks of the same size
-            "policy_kwargs": dict(net_arch=dict(pi=list(self.ppo_net_arch), vf=list(self.ppo_net_arch))),
+            # separate actor (pi) and critic (vf) networks of the same size.
+            # SB3 defaults to Tanh, ActorNetwork and CriticNetwork use ReLU
+            "policy_kwargs": dict(net_arch=dict(pi=list(self.ppo_net_arch), vf=list(self.ppo_net_arch)),
+                                  activation_fn=torch.nn.ReLU),
             "tensorboard_log": self.tensorboard_log,
             "verbose": 1,
             "seed": self.seed,

@@ -153,6 +153,8 @@ class TrainerFactory:
             
             case "sb3-ppo":
                 from stable_baselines3 import PPO
+                from Utils.EnvFactory import EnvFactory
+
                 ppo_kwargs = config.to_ppo_kwargs()
                 ppo_kwargs["seed"] = seed
                 train_env = env
@@ -161,9 +163,11 @@ class TrainerFactory:
                     vec_env_cls = DummyVecEnv if sys.platform == "win32" else SubprocVecEnv
                     vec_env_kwargs = {} if sys.platform == "win32" else dict(start_method="fork")
                 
+                    # built through EnvFactory so the workers get env_config and the
+                    # success wrapper, as the sequential PPO collection does
                     train_env = make_vec_env(
-                        env.spec.id, 
-                        n_envs=config.n_envs, 
+                        lambda: EnvFactory.create(config),
+                        n_envs=config.n_envs,
                         seed=seed,
                         vec_env_cls=vec_env_cls,
                         vec_env_kwargs=vec_env_kwargs
