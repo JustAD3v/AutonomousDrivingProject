@@ -1,0 +1,44 @@
+{
+    "env_name": "highway-fast-v0",
+    "env_config": {
+        "lanes_count": 4,
+        "vehicles_count": 40,
+        "duration": 30,
+        "ego_spacing": 2,
+        "vehicles_density": 1.1,
+        "collision_reward": -5,
+        "right_lane_reward": 0.0,
+        "high_speed_reward": 1.0,
+        "lane_change_reward": 0.02,
+        "reward_speed_range": [
+            25,
+            40
+        ],
+        "normalize_reward": true,
+        "simulation_frequency": 5,
+        "policy_frequency": 1
+    },
+    "seed": 123123,
+    "learning_rate": 0.0005,
+    "max_grad_norm": 0.5,
+    "ent_coef": 0.02,
+    "total_timesteps": 102400,
+    "n_steps": 2048,
+    "ppo_batch_size": 64,
+    "n_epochs": 10,
+    "ppo_gamma": 0.95,
+    "gae_lambda": 0.8,
+    "clip_range": 0.2,
+    "vf_coef": 1.0,
+    "ppo_net_arch": [
+        256,
+        256
+    ],
+    "ppo_continuous": false,
+    "n_envs": 8,
+    "eval_freq": 5000,
+    "best_model_save_path": "./logs/sb3-ppo/",
+    "log_path": "./logs/sb3-ppo/",
+    "tensorboard_log": null,
+    "log_freq": 30
+}

@@ -33,8 +33,8 @@ RESULT_DIR = ROOT / "tests" / "results"
 
 EVAL_EPISODES = 100
 EVAL_SEED = 123123
-# these model types are trained inside the docker compose container
-CONTAINER_MODEL_TYPES = ("ppo", "wocar_ppo")
+# these model types are trained inside the docker compose container.
+CONTAINER_MODEL_TYPES = ("ppo", "wocar_ppo", "sb3-ppo")
 # a scenario fails when its success rate moves further than this from the baseline
 TOLERANCE = 0.10
 
@@ -78,6 +78,12 @@ SCENARIOS = {
         "config": "ppo.json",
         "evals": [CLEAN, FGSM_50, FGSM_10, RANDOM_80],
         "references": {"clean": 1.0, "fgsm_50": 0.38, "fgsm_10": 0.43, "random_80": 0.75},
+    },
+    "sb3_ppo": {
+        "model_type": "sb3-ppo",
+        "config": "sb3_ppo.json",
+        "evals": [CLEAN, RANDOM_80],
+        "references": {"clean": None, "random_80": None},
     },
     "ppo_highway": {
         "model_type": "ppo",
@@ -291,7 +297,21 @@ SCENARIOS = {
         "config": "two-way-wocar-ppo.json",
         "evals": RANDOM_SWEEP,
         "references": {},
-    }
+    },
+
+    # ========== TESTS ============
+    "dqn_default": {
+        "model_type": "dqn",
+        "config": "dqn_default.json",
+        "evals": [CLEAN],
+        "references": {"clean": 0.99},
+    },
+    "sb3_dqn_default": {
+        "model_type": "sb3_dqn",
+        "config": "sb3_dqn_default.json",
+        "evals": [CLEAN],
+        "references": {"clean": 0.94},
+    },
 }
 
 
