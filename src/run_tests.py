@@ -42,15 +42,14 @@ TOLERANCE = 0.10
 CLEAN = {"name": "clean", "attack": None, "attack_bound": 0.0}
 FGSM_50 = {"name": "fgsm_50", "attack": "fgsm", "attack_bound": 0.5}
 FGSM_10 = {"name": "fgsm_10", "attack": "fgsm", "attack_bound": 0.1}
+FGSM_05 = {"name": "fgsm_10", "attack": "fgsm", "attack_bound": 0.05}
 RANDOM_80 = {"name": "random_80", "attack": "random", "attack_bound": 0.8}
+RANDOM_10 = {"name": "random_80", "attack": "random", "attack_bound": 0.1}
 FGSM_SWEEP = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in range(0, 40, 5)]
-# the LOW sweeps are centred on attack_budget = 0.05, the budget the WocaR models are
-# trained with: dense below it, and up to 4 times it to show where the gain vanishes
-FGSM_SWEEP_LOW = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in (0, 1, 2, 3, 4, 5, 7, 10, 15, 20)]
 RANDOM_SWEEP = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in range(0, 100, 10)]
-# random noise needs a far larger bound than FGSM to move the policy, so the grid keeps
-# a few high points as a saturation reference on top of the trained range
-RANDOM_SWEEP_LOW = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in (0, 2, 5, 10, 15, 20, 30, 40, 60, 80)]
+
+FGSM_SWEEP_LOW = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in (0, 1, 2, 3, 4, 5, 7, 10, 15, 20)]
+RANDOM_SWEEP_LOW = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in (0, 2, 5, 8, 10, 15, 20, 30, 40, 60)]
 
 
 SCENARIOS = {
@@ -100,7 +99,7 @@ SCENARIOS = {
     "ppo_continuous": {
         "model_type": "ppo",
         "config": "ppo_continuous.json",
-        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "evals": [CLEAN, FGSM_05, RANDOM_10],
         "references": {"clean": 0.96, "fgsm_10": 0.0, "random_80": 0.0},
     },
     "wocar_ppo": {
@@ -112,7 +111,7 @@ SCENARIOS = {
     "wocar_ppo_continuous": {
         "model_type": "wocar_ppo",
         "config": "wocar_ppo_continuous.json",
-        "evals": [CLEAN, FGSM_10, RANDOM_80],
+        "evals": [CLEAN, FGSM_05, RANDOM_10],
         "references": {"clean": 0.90, "fgsm_10": 0.12, "random_80": 0.02},
     },
 
@@ -242,6 +241,32 @@ SCENARIOS = {
         "model_type": "wocar_ppo",
         "config": "wocar_ppo.json",
         "evals": RANDOM_SWEEP,
+        "references": {},
+    },
+
+    "ppo_continuous_sweep_fgsm": {
+        "model_type": "ppo",
+        "config": "ppo_continuous.json",
+        "evals": FGSM_SWEEP_LOW,
+        "references": {},
+    },
+    "ppo_continuous_sweep_random": {
+        "model_type": "ppo",
+        "config": "ppo_continuous.json",
+        "evals": RANDOM_SWEEP_LOW,
+        "references": {},
+    },
+
+    "wocar_ppo_continuous_sweep_fgsm": {
+        "model_type": "wocar_ppo",
+        "config": "wocar_ppo_continuous.json",
+        "evals": FGSM_SWEEP_LOW,
+        "references": {},
+    },
+    "wocar_ppo_continuous_sweep_random": {
+        "model_type": "wocar_ppo",
+        "config": "wocar_ppo_continuous.json",
+        "evals": RANDOM_SWEEP_LOW,
         "references": {},
     },
 

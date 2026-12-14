@@ -532,12 +532,14 @@ class WocaRPPO:
         grad_step_size = 2 * attack / grad_steps
 
         with torch.no_grad():
+            # get the mean over each component : acceleration_mean, steering_mean
             clean_means = self.robust_actor_network(states)
+        # n_dims = 2 in highway env => [acceleration, steering] 
         batch_size, n_dims = clean_means.shape
 
-        # one targeted attack per coordinate and per direction, all stacked in a single
-        # batch as getSubsetActions does: block d pushes coordinate d up, block
-        # (n_dims + d) pushes it down
+        # one targeted attack per component (acceleration + steering) and per direction (+/-), all stacked in a single
+        # batch as getSubsetActions does: block d pushes coordinate d up (+), block
+        # (n_dims + d) pushes it down (-)
         t_states = states.repeat(2 * n_dims, 1)
         dims = torch.arange(n_dims, device=self.device).repeat(2).repeat_interleave(batch_size)
         signs = torch.cat((
