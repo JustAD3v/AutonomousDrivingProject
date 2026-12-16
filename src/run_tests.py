@@ -4,6 +4,7 @@ Examples:
     python src/run_tests.py
     python src/run_tests.py --only ppo ppo_continuous
     python src/run_tests.py --exclude wocar_dqn --skip-train
+    python src/run_tests.py --only ppo --seeds 1 2 3
 """
 
 import argparse
@@ -340,8 +341,15 @@ SCENARIOS = {
 }
 
 
-def load_config(scenario):
-    return TrainConfig().from_json((CONFIG_DIR / scenario["config"]).read_text())
+def load_config(scenario, seed=None):
+    config = TrainConfig().from_json((CONFIG_DIR / scenario["config"]).read_text())
+    if seed is not None:
+        config.seed = seed
+    return config
+
+
+def model_name(name, seed):
+    return name if seed is None else f"{name}_seed{seed}"
 
 
 def init_worker():
@@ -386,6 +394,7 @@ def train_in_container(name, scenario, config, model_path):
         "--model_type", scenario["model_type"],
         "--config", f"tests/configs/{scenario['config']}",
         "--net_file", f"{model_path.relative_to(ROOT).as_posix()}",
+        "--seed", str(config.seed),
     ]
     if config.parallel:
         command.append("--parallel")
@@ -409,12 +418,12 @@ def train_scenario(scenario, config, model_path):
         results.plot(path=f"{model_path}_curves.png")
 
 
-def evaluate_variant(name, variant_name, episodes):
+def evaluate_variant(name, variant_name, episodes, seed=None, model=None):
     scenario = SCENARIOS[name]
     variant = next(item for item in scenario["evals"] if item["name"] == variant_name)
-    config = load_config(scenario)
+    config = load_config(scenario, seed)
     env = EnvFactory.create(config)
-    policy = load_policy(scenario, config, MODEL_DIR / name, env)
+    policy = load_policy(scenario, config, MODEL_DIR / (model or name), env)
     evaluator = Evaluator(
         policy=policy,
         nb_episodes=episodes,
@@ -422,22 +431,26 @@ def evaluate_variant(name, variant_name, episodes):
         continuous=config.ppo_continuous,
         adversarial=build_adversarial(variant, policy, env),
         model=scenario["model_type"],
-        seed=EVAL_SEED,
+        seed=seed if seed is not None else EVAL_SEED,
     )
-    return name, variant_name, evaluator.eval().summary()
+    return name, variant_name, seed, evaluator.eval().summary()
 
 
-def train_scenario_result(name, skip_train):
+def train_scenario_result(name, skip_train, seed=None):
     scenario = SCENARIOS[name]
-    config = load_config(scenario)
-    model_path = MODEL_DIR / name
+    config = load_config(scenario, seed)
+    # with --skip-train the seeds only change the evaluation, so the single
+    # checkpoint trained under the config seed is reused for every seed
+    model = name if skip_train else model_name(name, seed)
+    model_path = MODEL_DIR / model
     if "sb3" in name:
         model_path = model_path.with_suffix(".zip")
     started = time.perf_counter()
 
     if skip_train:
         if not model_path.exists():
-            return {"scenario": name, "error": f"no checkpoint at {model_path}"}
+            return {"scenario": name, "seed": config.seed, "seed_override": seed,
+                    "error": f"no checkpoint at {model_path}"}
     elif scenario["model_type"] in CONTAINER_MODEL_TYPES:
         train_in_container(name, scenario, config, model_path)
     else:
@@ -448,6 +461,8 @@ def train_scenario_result(name, skip_train):
         "model_type": scenario["model_type"],
         "config": scenario["config"],
         "seed": config.seed,
+        "seed_override": seed,
+        "model": model,
         "trained": not skip_train,
         "duration": time.perf_counter() - started,
         "evals": {},
@@ -455,20 +470,22 @@ def train_scenario_result(name, skip_train):
 
 
 def evaluate_all(results, episodes, workers, kept_filter):
-    tasks = [(scenario_result["scenario"], variant["name"])
+    tasks = [(scenario_result["scenario"], variant["name"],
+              scenario_result["seed_override"], scenario_result["model"])
              for scenario_result in results if "error" not in scenario_result
              for variant in SCENARIOS[scenario_result["scenario"]]["evals"]
              if kept_filter is None or variant["name"] in kept_filter]
     if not tasks:
         return
-    by_name = {scenario_result["scenario"]: scenario_result for scenario_result in results}
+    by_name = {(scenario_result["scenario"], scenario_result["seed_override"]): scenario_result
+               for scenario_result in results}
     with ProcessPoolExecutor(max_workers=workers or len(tasks),
                              initializer=init_worker) as executor:
-        futures = [executor.submit(evaluate_variant, name, variant_name, episodes)
-                   for name, variant_name in tasks]
+        futures = [executor.submit(evaluate_variant, name, variant_name, episodes, seed, model)
+                   for name, variant_name, seed, model in tasks]
         for future in futures:
-            name, variant_name, summary = future.result()
-            by_name[name]["evals"][variant_name] = summary
+            name, variant_name, seed, summary = future.result()
+            by_name[(name, seed)]["evals"][variant_name] = summary
 
 def result(name, variant_name, success_rate):
     baseline = SCENARIOS[name]["references"].get(variant_name)
@@ -479,11 +496,12 @@ def result(name, variant_name, success_rate):
 
 def report(results):
     print("\n[+] === Scenario results ===")
-    print(f"{'scenario':<26}{'variant':<12}{'success':>9}{'baseline':>10}{'return':>10}{'result':>10}   choices")
+    print(f"{'scenario':<26}{'seed':<13}{'variant':<12}{'success':>9}{'baseline':>10}{'return':>10}{'result':>10}   choices")
     failures = 0
     for scenario_result in results:
+        seed = str(scenario_result["seed"])
         if "error" in scenario_result:
-            print(f"{scenario_result['scenario']:<16}{'-':<12}{'-':>9}{'-':>10}{'-':>10}"
+            print(f"{scenario_result['scenario']:<26}{seed:<13}{'-':<12}{'-':>9}{'-':>10}{'-':>10}"
                   f"   ERROR: {scenario_result['error']}")
             failures += 1
             continue
@@ -491,7 +509,7 @@ def report(results):
             rate = summary["success_rate"]
             status, baseline = result(scenario_result["scenario"], variant_name, rate)
             shown = f"{baseline*100:.0f}%" if baseline is not None else "-"
-            print(f"{scenario_result['scenario']:<26}{variant_name:<12}{rate*100:>8.1f}%{shown:>10}"
+            print(f"{scenario_result['scenario']:<26}{seed:<13}{variant_name:<12}{rate*100:>8.1f}%{shown:>10}"
                   f"{summary['return_mean']:>10.2f}{status:>10}   {summary['choices']}")
             failures += status == "DRIFT"
     print(f"[+] {len(results)} scenarios, {failures} drifted or failed")
@@ -522,6 +540,8 @@ def main():
                         help="Run only these attack types (default: all)")
     parser.add_argument("--exclude", nargs="+", metavar="NAME", choices=list(SCENARIOS), default=[],
                         help="Skip these scenarios")
+    parser.add_argument("--seeds", nargs="+", type=int, metavar="SEED", default=None,
+                        help="Run every selected scenario once per seed, overriding the config seed")
     parser.add_argument("--list", action="store_true", help="List the scenarios and exit")
     parser.add_argument("--skip-train", action="store_true",
                         help="Reuse the checkpoints in tests/models instead of training")
@@ -544,11 +564,15 @@ def main():
         print("[-] No scenario selected")
         return
 
+    seeds = args.seeds or [None]
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     print(f"[+] Running {len(selected)} scenarios: {', '.join(selected)}")
+    if args.seeds:
+        print(f"[+] Each scenario run with seeds: {', '.join(str(seed) for seed in args.seeds)}")
 
     started = time.perf_counter()
-    results = [train_scenario_result(name, args.skip_train) for name in selected]
+    results = [train_scenario_result(name, args.skip_train, seed)
+               for name in selected for seed in seeds]
     print(f"[+] Training done, evaluating {args.episodes} episodes per variant")
     evaluate_all(results, args.episodes, args.workers, args.only_attack)
     print(f"[+] Total duration = {time.perf_counter() - started:.1f}s")
