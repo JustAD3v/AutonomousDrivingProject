@@ -1,5 +1,4 @@
 appdirs==1.4.4
-auto-lirpa @ https://github.com/Verified-Intelligence/auto_LiRPA/archive/5a098e8f9fb5786a428a024981d833d303921f2d.tar.gz
 cloudpickle==3.1.2
 colorama==0.4.6
 contourpy==1.3.3

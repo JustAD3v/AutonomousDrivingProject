@@ -22,8 +22,7 @@ class Evaluator:
                  attack_bound=0.5,
                  seed=None,
                  continuous=False,
-                 model=None,
-                 env_name="highway-fast-v0"):
+                 model=None):
         self.policy = policy
         self.nb_episodes = nb_episodes
         self.seed = seed

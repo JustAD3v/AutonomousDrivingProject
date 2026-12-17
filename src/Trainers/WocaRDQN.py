@@ -13,9 +13,6 @@ from Trainers.TrainResult import TrainResult
 from Utils.Timer import Timer
 from Utils.EnvFactory import EnvFactory
 
-from auto_LiRPA import BoundedModule, BoundedTensor
-from auto_LiRPA.perturbations import PerturbationLpNorm
-
 # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
 DEBUG_BOUNDS = True
 # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
@@ -56,8 +53,6 @@ class WocaRDQN:
                                      self.device)
         self.record = TrainResult(self.config.iterations, self.config.log_freq, name="WocaR-DQN training", config=self.config, timer=self.timer)
         self.epsilon_step = (self.config.epsilon_min - self.config.epsilon_start)/(self.config.exploration_frac*self.config.iterations)
-
-        self._bounded_robust_net = None
 
         # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
         self._debug_calls = 0
@@ -105,28 +100,6 @@ class WocaRDQN:
        )
        model.optimizer.step()
 
-    def filter_actions(self, lb_q, ub_q):
-      actions = []
-      for (lb, ub) in zip(lb_q, ub_q):
-          actions.append([
-             # for each action i,
-             i for i in range(len(lb)) 
-             # an action might be selected 
-             # if it's upper bound is greater than ALL of the lower bounds of other actions
-             # because its qvalue domain covers a part of the domain of other POSSIBLE actions
-             # Previous error: only being greater than one of the other lower bound
-             #                is not enough because if the action considered overlaps with
-             #                an action that can't be chosen 
-             #                then the considered action can't be chosen either 
-             #                See explanation on paper, Algo 2, line 12 (https://arxiv.org/pdf/2210.05927)
-             # You can think it the opposite way :
-             # if all lb of other actions j are greater than ub[i],
-             # this action will never be chosen because its qvalue will always be lower
-             # than the one of the other actions 
-             if all([ub[i] > lb[j] for j in range(len(lb))])  
-          ])
-      return actions
-    
     # PGD variant of the subset estimation
     # Instead of certified CROWN bounds we run one targeted attack per candidate action on
     # robust_net from each state and collect every greedy action reached along the path:
@@ -200,160 +173,11 @@ class WocaRDQN:
 
       return subset_actions
 
-    def getSubsetActionsCrown(self, states):
-      # get lower and upper bound of perturbated states
-      attack = self.attack_budget * self.attack_scale
-      lb_states = (states - attack).to(
-          device=self.device,
-          dtype=torch.float32
-      )
-      ub_states = (states + attack).to(
-          device=self.device,
-          dtype=torch.float32
-      )
-      # wrap model in auto_LiRPA framework
-      # use _bounded_robust_net as a cache 
-      # to avoid calculating it at every round
-      if self._bounded_robust_net is None:
-          self._bounded_robust_net = BoundedModule(
-              self.robust_net,
-              torch.empty_like(states)
-          )
-          
-      # Compute bounds using LiRPA using the given lower and upper bounds.
-      norm = float("inf")
-      ptb = PerturbationLpNorm(norm=norm, x_L=lb_states, x_U=ub_states)
-      bounded_qvalues = BoundedTensor(states, ptb)
-      # Compute bounds using CROWN
-      lb_qvalues, ub_qvalues = self._bounded_robust_net.compute_bounds(
-          x=(bounded_qvalues,),
-          method='CROWN'
-      )
-      # print(f'CROWN bounds: lower={lb_qvalues}, upper={ub_qvalues}')
-      # filter actions
-      subset_actions = self.filter_actions(lb_qvalues, ub_qvalues)
-
-      # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-      if DEBUG_BOUNDS:
-        self._debug_bounds(states, lb_qvalues, ub_qvalues, subset_actions)
-      # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
-
-      return subset_actions
-
-    # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-    # width  : mean CROWN interval width, how blurry the perturbed qvalues are
-    # spread : mean (max - min) of the clean qvalues, how far apart the actions are
-    # an action is pruned only if its gap to the best one exceeds width, so the
-    # subset stays stuck at 5 as long as spread < width (ratio < 1)
-    def _debug_bounds(self, states, lb_qvalues, ub_qvalues, subset_actions):
-      self._debug_calls += 1
-      if self._debug_calls % self.config.log_freq:
-        return
-      with torch.no_grad():
-        qvalues = self.robust_net(states)
-      width = (ub_qvalues - lb_qvalues).mean().item()
-      spread = (qvalues.max(dim=1).values - qvalues.min(dim=1).values).mean().item()
-      subset = sum(len(e) for e in subset_actions) / len(subset_actions)
-      print(f"[DEBUG] call={self._debug_calls} width={width:.4f} spread={spread:.4f} "
-            f"ratio={spread / max(width, 1e-12):.3f} subset={subset:.3f}")
-    # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
-
-    def getDistMax(self, states,grad_steps):
-      # detach states to not change the computational graph on it
-      states = states.detach()
-    
-      # get distribution from qvalues
-      with torch.no_grad():
-        # don't create a graph either way it will bind probs to the robust_net graph
-        # and at the end it will release the tensors used
-        # so next use of probs in the loop after will cause errors (reuse of released tensors)
-        qvalues = self.robust_net(states)
-        probs = F.log_softmax(qvalues, dim=1) # size (B, 5)
-
-      # init delta with random perturbation in [-attack; attack], element-wise
-      attack = self.attack_budget * self.attack_scale
-      # use an attack-relative grad step 
-      # so after all the steps the total perturbation 
-      # gets a chance of testing the whole attack space (|[-attack;attack]| = 2*attack) 
-      grad_step_size = 2 * attack / grad_steps
-      # rescale the uniform sample from [0, 1] to [-1, 1]
-      delta = (2.0 * torch.rand_like(states) - 1.0) * attack
-
-      # find perturbation delta that maximizes the distance using gradient ascent
-      dist = None
-      for _ in range(grad_steps):
-        # attach delta to the graph to register operations on it
-        # in order to compute the auto grad
-        delta.requires_grad_(True)
-
-        # operations recorded in the graph
-        p_states = states + delta
-        p_qvalues = self.robust_net(p_states)
-        p_probs = F.log_softmax(p_qvalues, dim=1) # size (B, 5)
-
-        dist = F.kl_div(
-            p_probs,
-            probs,
-            # we reduce to batchmean to have a single scalar value to compute the gradient
-            reduction="batchmean",
-            # this indicates that the target param (probs.log()) is passed in the log space
-            # it is recommended for soft_max log output in the documentation :
-            # https://docs.pytorch.org/docs/2.14/generated/torch.nn.functional.kl_div.html
-            log_target=True
-        )
-
-        # uses the graph to compute gradient
-        grad = torch.autograd.grad(dist, delta)[0]
-
-        with torch.no_grad():
-            # don't include those calculations in the comutational graph
-            delta = torch.clamp(
-                delta + grad_step_size * grad.sign(),
-                min=-attack,
-                max=attack
-            )
-        # detach delta from the graph so next gradient calculation 
-        # is a fresh new gradient independent from the previous one
-        delta = delta.detach()
-
-      # now we have the delta that maximizes the distance
-      # compute the actual distance outside of the loop so it is associated 
-      # to a fresh graph that will be used by the robust_net to calc loss and optimize the net      
-      p_states = states + delta
-      p_qvalues = self.robust_net(p_states)
-      p_probs = F.log_softmax(p_qvalues, dim=1)
-      final_dist = F.kl_div(
-        p_probs,
-        probs,
-        # for the final distance WE DON'T REDUCE
-        # we need to keep a vector
-        # to then multiply element wise with the state weights
-        # and compute the mean over that weighted sum
-        # See paper Lreg calculation (https://arxiv.org/pdf/2210.05927) 
-        reduction="none",
-        log_target=True
-      )
-
-      # We still have to reduce because final_dist returns (B, 5) (dist elem wise on logits)
-      # but we need (B,) to multiply element wise 
-      # with state weights vector (B,)
-      # So we sum on each element dist to get max dist per row
-      return final_dist.sum(dim=1)
-
     def getStateWeight(self, states):
       # use main_net to calculate the state weight as the paper says
       max_qvalues = self.main_net.getMaxQ(states, self.env.action_space.n, self.device)
       min_qvalues = self.main_net.getMinQ(states, self.env.action_space.n, self.device)
       return torch.sub(max_qvalues, min_qvalues)
-    
-    def calcRegularizationKL(self, states, grad_steps):
-      with torch.no_grad():
-        # w(s) does not need to be part of the graph for backprop
-        # It can be treated as a constant
-        w_states = self.getStateWeight(states)
-      max_dists = self.getDistMax(states, grad_steps)
-      reg = torch.mul(w_states, max_dists)
-      return reg.mean()
 
     # PGD attack maximizing the margin (i.e the distance between the best qvalue and the second best one)
     # margin(s) = max_{a != a*} Q(s,a) - Q(s,a*)

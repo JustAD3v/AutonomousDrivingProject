@@ -13,9 +13,6 @@ from Trainers.TrainResult import TrainResult
 from Utils.Timer import Timer
 from Utils.EnvFactory import EnvFactory
 
-# from auto_LiRPA import BoundedModule, BoundedTensor
-# from auto_LiRPA.perturbations import PerturbationLpNorm
-
 # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
 DEBUG = True
 # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
@@ -115,11 +112,6 @@ class WocaRPPO:
         # parallel workers build their own env, they must use the same config (e.g. action type)
         self.env_config = env_config if env_config is not None else self.env.unwrapped.config
 
-        # the worst-case network is a Q network over a finite set of actions,
-        # so the WocaR framework only applies to the discrete action space
-        # if config.ppo_continuous:
-        #     raise ValueError("WocaRPPO only supports the discrete action space")
-
         self.config = config
         self.policy = policy
         self.clip_epsilon = self.config.ppo_clip_epsilon
@@ -134,8 +126,6 @@ class WocaRPPO:
                                         self.config.gamma,
                                         self.config.ppo_lm)
         self.record = TrainResult(self.config.iterations, self.config.log_freq, name="WocaR-PPO training", config=self.config, timer=self.timer)
-
-        self._bounded_robust_net = None
 
         # created on the first parallel collection and kept for the whole training
         self.executor = None
@@ -267,7 +257,6 @@ class WocaRPPO:
         delta = (2.0 * torch.rand_like(states) - 1.0) * attack
 
         # find perturbation delta that maximizes the distance using gradient ascent
-        dist = None
         for _ in range(grad_steps):
           # attach delta to the graph to register operations on it
           # in order to compute the auto grad
@@ -464,65 +453,13 @@ class WocaRPPO:
 
         return reg.mean()
 
-    def filter_actions(self, lb_q, ub_q):
-        actions = []
-        for (lb, ub) in zip(lb_q, ub_q):
-            actions.append([
-               # for each action i,
-               i for i in range(len(lb))
-               # an action might be selected
-               # if it's upper bound is greater than ALL of the lower bounds of other actions
-               # because its logit domain covers a part of the domain of other POSSIBLE actions
-               # Previous error: only being greater than one of the other lower bound
-               #                is not enough because if the action considered overlaps with
-               #                an action that can't be chosen
-               #                then the considered action can't be chosen either
-               #                See explanation on paper, Algo 2, line 12 (https://arxiv.org/pdf/2210.05927)
-               # You can think it the opposite way :
-               # if all lb of other actions j are greater than ub[i],
-               # this action will never be chosen because its logit will always be lower
-               # than the one of the other actions
-               if all([ub[i] > lb[j] for j in range(len(lb))])
-            ])
-        return actions
-
-    def getActionBounds(self, states, method="CROWN"):
-        # get lower and upper bound of perturbated states
-        attack = self.attack_budget * self.attack_scale
-        lb_states = (states - attack).to(
-            device=self.device,
-            dtype=torch.float32
-        )
-        ub_states = (states + attack).to(
-            device=self.device,
-            dtype=torch.float32
-        )
-        # wrap model in auto_LiRPA framework
-        # use _bounded_robust_net as a cache
-        # to avoid calculating it at every round
-        if self._bounded_robust_net is None:
-            self._bounded_robust_net = BoundedModule(
-                self.robust_actor_network,
-                torch.empty_like(states)
-            )
-        # Compute bounds using LiRPA using the given lower and upper bounds.
-        norm = float("inf")
-        ptb = PerturbationLpNorm(norm=norm, x_L=lb_states, x_U=ub_states)
-        bounded_qvalues = BoundedTensor(states, ptb)
-        # Compute bounds using CROWN
-        lb_qvalues, ub_qvalues = self._bounded_robust_net.compute_bounds(
-            x=(bounded_qvalues,),
-            method=method
-        )
-        return lb_qvalues, ub_qvalues
-
-    # Targeted PGD counterpart of getActionBounds, for continuous actions : the reachable
+    # Targeted PGD estimation of the action bounds, for continuous actions : the reachable
     # interval of each action coordinate is estimated by attacking the state towards both
-    # of its extremes instead of relaxing the actor. The relaxation bounds grow with the
-    # weights, so they end up looser than the action space itself, while the PGD estimate
-    # only depends on the actual sensitivity of the mean. It under-approximates the
-    # reachable set instead of covering it, which is the deviation the discrete path
-    # already makes by using getSubsetActions over getSubsetActionsCrown
+    # of its extremes instead of relaxing the actor with certified (CROWN) bounds. Those
+    # relaxation bounds grow with the weights, so they end up looser than the action space
+    # itself, while the PGD estimate only depends on the actual sensitivity of the mean.
+    # It under-approximates the reachable set instead of covering it, which is the same
+    # deviation getSubsetActions makes on the discrete path
     def getActionBoundsPGD(self, states):
         states = states.detach().to(device=self.device, dtype=torch.float32)
 
@@ -639,21 +576,6 @@ class WocaRPPO:
         # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
         if DEBUG:
             self._debug_subset(clean_values, subset_actions, "PGD")
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
-
-        return subset_actions
-
-    # Certified variant: CROWN bounds on the actor values, then filter.
-    def getSubsetActionsCrown(self, states):
-        action_lb, action_ub = self.getActionBounds(states)
-        subset_actions = self.filter_actions(action_lb, action_ub)
-
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-        if DEBUG:
-            with torch.no_grad():
-                clean_logits = self.robust_actor_network(states)
-            self._debug_subset(clean_logits, subset_actions, "CROWN",
-                               width=(action_ub - action_lb).mean().item())
         # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
 
         return subset_actions

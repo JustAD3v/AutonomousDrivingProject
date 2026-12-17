@@ -12,7 +12,6 @@ class EnvFactory:
 
     @staticmethod
     def create(config, render_mode=None):
-        # env_name = "custom-highway-v0" if config.custom_env else config.env_name
         return EnvFactory.make(config.env_name, EnvFactory.env_config(config), render_mode)
 
     @staticmethod
@@ -39,11 +38,6 @@ class EnvFactory:
             case "merge-v1":
                 success_condition = lambda *_: (
                     env.unwrapped.vehicle.position[0] > 370
-                    and not env.unwrapped.vehicle.crashed
-                )
-            case "exit-v1":
-                success_condition = lambda obs, reward, term, trunc, info: (
-                    info.get("is_success", False)
                     and not env.unwrapped.vehicle.crashed
                 )
             case "intersection-v0":

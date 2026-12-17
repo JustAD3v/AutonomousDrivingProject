@@ -12,9 +12,6 @@ class ReplayBuffer:
     def push(self, state_tuple):
         self.buffer.append(state_tuple)
 
-    def warmed_up(self):
-        return len(self.buffer) >= self.warmup_size
-
     def get_batch(self):
         """ Draws a uniform batch of size <self.batch_size> from buffer """
         indices = np.random.choice(

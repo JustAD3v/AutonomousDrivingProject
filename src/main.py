@@ -206,8 +206,6 @@ def main():
     if args.train:
         train_config.parallel = args.parallel
 
-    # centralized env_config
-    env_config = EnvFactory.env_config(train_config)
     env = EnvFactory.create(train_config)
 
     if TRAIN:

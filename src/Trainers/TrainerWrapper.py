@@ -2,7 +2,7 @@ import torch
 import random
 import numpy as np
 
-class TrainerWrapper:      #did we remove callback=None by accident?
+class TrainerWrapper:
     def __init__(self, trainer, trainer_type="dqn", config=None, seed=random.randint(0, 2**32 - 1), callback=None):
         self.trainer = trainer
         self.trainer_type = trainer_type
@@ -15,13 +15,10 @@ class TrainerWrapper:      #did we remove callback=None by accident?
             case "sb3_dqn":
                 self.trainer.learn(total_timesteps=self.config.iterations, callback=self.callback)
                 return None
-                #case for sb3-ppo added here
             case "sb3-ppo":
+                # no callback here: the EvalCallback built by the factory is not passed on
                 self.trainer.learn(total_timesteps=self.config.total_timesteps)
                 return None
-                #It gave errior when having parameter for this function so i removed it, maybe readd idk i could misundertand something. Dont know what happened
-            #case "ppo":
-                #self.trainer.learn(total_timesteps=self.config.total_timesteps)
             case _:
                 return self.trainer.learn()
 
