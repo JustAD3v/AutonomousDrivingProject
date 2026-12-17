@@ -321,7 +321,7 @@ SCENARIOS = {
     "wocar_ppo_two_way_sweep_random": {
         "model_type": "wocar_ppo",
         "config": "two-way-wocar-ppo.json",
-        "evals": RANDOM_SWEEP,
+        "evals": RANDOM_SWEEP_LOW,
         "references": {},
     },
 
