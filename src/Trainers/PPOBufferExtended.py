@@ -4,8 +4,8 @@ import torch
 from Trainers.PPOBuffer import PPOBuffer
 
 class PPOBufferExtended(PPOBuffer):
-    """PPOBuffer that also keeps the next state and the done flag of every
-    transition, so a Q-value target can be computed as in the DQN version."""
+    # PPOBuffer that also keeps the next state and the done flag of every
+    # transition, so a Q-value target can be computed as in the DQN version.
 
     def push(self, state_tuple):
         # state_tuple = (state, action, reward, log_p, critic_value, next_state, done)

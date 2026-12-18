@@ -62,7 +62,7 @@ class PPOBuffer:
         for t in reversed(range(segment_len)):
             delta = rewards[t] + self.gamma * critic_values[t+1] - critic_values[t] 
             gae = delta + self.lm * self.gamma * gae
-            total_return = rewards[t] + self.gamma * total_return # add bootstrapped critic value for next state ?
+            total_return = rewards[t] + self.gamma * total_return
             advantages[t] = gae
             returns[t] = total_return
 

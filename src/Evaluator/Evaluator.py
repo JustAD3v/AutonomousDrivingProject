@@ -112,8 +112,7 @@ class Evaluator:
         return self.record
 
     def _window_closed(self):
-        #True if the user closed the render window. it let's eval() stop instead of opening a new window. 
-        # I'm a little concerned about performance becase it checks after each step, but I couldnt think of a better solution.
+        # True if the user closed the render window. it let's eval() stop instead of opening a new window. 
         return self.render_mode == "human" and self.env.unwrapped.viewer is None
 
 

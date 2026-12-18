@@ -13,7 +13,6 @@ class ReplayBuffer:
         self.buffer.append(state_tuple)
 
     def get_batch(self):
-        """ Draws a uniform batch of size <self.batch_size> from buffer """
         indices = np.random.choice(
             len(self.buffer),
             size=self.batch_size,

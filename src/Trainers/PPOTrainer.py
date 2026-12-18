@@ -18,9 +18,9 @@ def init_collector_worker():
     # Workers only run single-state inference
     # by default pytorch creates multithreads to run calculations
     # and divide the work
-    # but here the work down is too small so the thread spawning overhead
+    # but here the work done is too small so the thread spawning overhead
     # is bigger than its benefit
-    # so restrict it to only one thread
+    # so we restrict it to only one thread
     torch.set_num_threads(1)
 
 def get_worker_env(env_name, env_config):
