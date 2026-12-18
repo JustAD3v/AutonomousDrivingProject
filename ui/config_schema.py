@@ -1,4 +1,4 @@
-#This essentially is just one big list of the different parameters for different algorithms. 
+# This essentially is just one big list of the different parameters for different algorithms. 
 # I'm not super happy of how its constructed, cuz any update made for the actual algorithms would need to have a match in here. 
 # But it was really the only solution I could think of
 

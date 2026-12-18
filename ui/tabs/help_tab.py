@@ -40,7 +40,7 @@ the environment and action space. Without one, the default environment and
 discrete actions are used.</li>
 <li><b>Random Seed:</b> optional. Evaluation does not use the seed in the
 config. A seed of 0 is currently ignored.</li>
-<li><b>Render environment:</b> show the simulation in a window. Closing the
+<li><b>Render Live Visuals:</b> show the simulation in a window. Closing the
 window stops the evaluation.</li>
 <li><b>Render Delay:</b> pause between steps, in seconds.</li>
 <li><b>Adversarial perturbation:</b> disturbs what the agent observes, to test

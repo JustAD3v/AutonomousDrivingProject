@@ -1,4 +1,3 @@
-"""Small widgets shared between the panels."""
 import os
 
 from PyQt6.QtCore import Qt

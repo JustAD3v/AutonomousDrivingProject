@@ -1,4 +1,3 @@
-"""Main window: wires the setup panel, tabs, terminal panel and subprocess worker together."""
 import os
 
 from PyQt6.QtCore import Qt

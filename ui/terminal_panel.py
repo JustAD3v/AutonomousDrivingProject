@@ -23,7 +23,7 @@ class TerminalPanel(QGroupBox):
         self.output.setReadOnly(True)
         self.output.setFont(QFont("Consolas", 10))
         self.output.setStyleSheet("background-color: #121212; color: #00ff66;")
-        self.output.append("Terminal ready.")
+        self.output.append("================================== OUTPUT DISPLAY ===================================")
         layout.addWidget(self.output)
 
     def append(self, text):
