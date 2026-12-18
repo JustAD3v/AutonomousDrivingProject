@@ -440,119 +440,6 @@ class WocaRPPO:
 
         return reg.mean()
 
-# ======= LESS EFFICIENT THAN TARGETED VARIANT, KEPT FOR REFERENCE ===========
-# Untargeted PGD variant
-    def getSubsetActionsPgdUntargeted(self, states):
-        states = states.detach().to(device=self.device, dtype=torch.float32)
-
-        attack = self.attack_budget * self.attack_scale
-        grad_steps = self.grad_steps
-        grad_step_size = 2 * attack / grad_steps
-
-        with torch.no_grad():
-            clean_logits = self.robust_actor_network(states)
-        n_actions = clean_logits.shape[1]
-        # the clean preferred action is always reachable (delta = 0)
-        best_actions = clean_logits.argmax(dim=1)
-        reached = F.one_hot(best_actions, n_actions).bool()
-
-        delta = (2.0 * torch.rand_like(states) - 1.0) * attack
-
-        for _ in range(grad_steps):
-            # every action already found
-            if reached.all():
-                break
-
-            delta.requires_grad_(True)
-
-            p_values = self.robust_actor_network(states + delta)
-
-            values_best = p_values.gather(1, best_actions.unsqueeze(1)).squeeze(1)
-            values_other = p_values.masked_fill(reached, float("-inf")).max(dim=1).values
-            # rows that have reached every action have no rival left, ignore them
-            valid = ~reached.all(dim=1)
-            margin = ((values_best - values_other) * valid).sum()
-
-            grad = torch.autograd.grad(margin, delta)[0]
-
-            with torch.no_grad():
-                delta = torch.clamp(
-                    delta - grad_step_size * grad.sign(),
-                    min=-attack,
-                    max=attack
-                )
-                # record the preferred action reached at this step
-                reached |= F.one_hot(
-                    self.robust_actor_network(states + delta).argmax(dim=1),
-                    n_actions
-                ).bool()
-            delta = delta.detach()
-
-        subset_actions = [row.nonzero(as_tuple=True)[0].tolist() for row in reached]
-
-        return subset_actions
-
-# ==== NOT ACTUALLY USED, PREVIOUS TEST, KEPT FOR REFERENCE =====
-    # Certified variant: CROWN bounds on the actor values, then filter.
-    def getSubsetActionsCrown(self, states):
-        action_lb, action_ub = self.getActionBounds(states)
-        subset_actions = self.filter_actions(action_lb, action_ub)
-        return subset_actions
-
-# ====== ONLY USED WITH THE ABANDONNED CROWN METHOD, KEPT FOR REFERENCE ======
-    def filter_actions(self, lb_q, ub_q):
-        actions = []
-        for (lb, ub) in zip(lb_q, ub_q):
-            actions.append([
-               # for each action i,
-               i for i in range(len(lb))
-               # an action might be selected
-               # if it's upper bound is greater than ALL of the lower bounds of other actions
-               # because its logit domain covers a part of the domain of other POSSIBLE actions
-               # Previous error: only being greater than one of the other lower bound
-               #                is not enough because if the action considered overlaps with
-               #                an action that can't be chosen
-               #                then the considered action can't be chosen either
-               #                See explanation on paper, Algo 2, line 12 (https://arxiv.org/pdf/2210.05927)
-               # You can think it the opposite way :
-               # if all lb of other actions j are greater than ub[i],
-               # this action will never be chosen because its logit will always be lower
-               # than the one of the other actions
-               if all([ub[i] > lb[j] for j in range(len(lb))])
-            ])
-        return actions
-
-    def getActionBounds(self, states, method="CROWN"):
-        # get lower and upper bound of perturbated states
-        attack = self.attack_budget * self.attack_scale
-        lb_states = (states - attack).to(
-            device=self.device,
-            dtype=torch.float32
-        )
-        ub_states = (states + attack).to(
-            device=self.device,
-            dtype=torch.float32
-        )
-        # wrap model in auto_LiRPA framework
-        # use _bounded_robust_net as a cache
-        # to avoid calculating it at every round
-        if self._bounded_robust_net is None:
-            self._bounded_robust_net = BoundedModule(
-                self.robust_actor_network,
-                torch.empty_like(states)
-            )
-        # Compute bounds using LiRPA using the given lower and upper bounds.
-        norm = float("inf")
-        ptb = PerturbationLpNorm(norm=norm, x_L=lb_states, x_U=ub_states)
-        bounded_qvalues = BoundedTensor(states, ptb)
-        # Compute bounds using CROWN
-        lb_qvalues, ub_qvalues = self._bounded_robust_net.compute_bounds(
-            x=(bounded_qvalues,),
-            method=method
-        )
-        return lb_qvalues, ub_qvalues
-# ====== ============================================================= ======
-
     # Targeted PGD counterpart of getActionBounds, for continuous actions : the reachable
     # interval of each action coordinate is estimated by attacking the state towards both
     # of its extremes instead of relaxing the actor. The relaxation bounds grow with the
@@ -1022,3 +909,119 @@ class WocaRPPO:
         self.record.report_final()
         self.timer.report()
         return self.record
+
+
+# =============================================================================================================
+
+# ======= LESS EFFICIENT THAN TARGETED VARIANT, KEPT FOR REFERENCE ===========
+# Untargeted PGD variant
+    def getSubsetActionsPgdUntargeted(self, states):
+        states = states.detach().to(device=self.device, dtype=torch.float32)
+
+        attack = self.attack_budget * self.attack_scale
+        grad_steps = self.grad_steps
+        grad_step_size = 2 * attack / grad_steps
+
+        with torch.no_grad():
+            clean_logits = self.robust_actor_network(states)
+        n_actions = clean_logits.shape[1]
+        # the clean preferred action is always reachable (delta = 0)
+        best_actions = clean_logits.argmax(dim=1)
+        reached = F.one_hot(best_actions, n_actions).bool()
+
+        delta = (2.0 * torch.rand_like(states) - 1.0) * attack
+
+        for _ in range(grad_steps):
+            # every action already found
+            if reached.all():
+                break
+
+            delta.requires_grad_(True)
+
+            p_values = self.robust_actor_network(states + delta)
+
+            values_best = p_values.gather(1, best_actions.unsqueeze(1)).squeeze(1)
+            values_other = p_values.masked_fill(reached, float("-inf")).max(dim=1).values
+            # rows that have reached every action have no rival left, ignore them
+            valid = ~reached.all(dim=1)
+            margin = ((values_best - values_other) * valid).sum()
+
+            grad = torch.autograd.grad(margin, delta)[0]
+
+            with torch.no_grad():
+                delta = torch.clamp(
+                    delta - grad_step_size * grad.sign(),
+                    min=-attack,
+                    max=attack
+                )
+                # record the preferred action reached at this step
+                reached |= F.one_hot(
+                    self.robust_actor_network(states + delta).argmax(dim=1),
+                    n_actions
+                ).bool()
+            delta = delta.detach()
+
+        subset_actions = [row.nonzero(as_tuple=True)[0].tolist() for row in reached]
+
+        return subset_actions
+
+# ==== NOT ACTUALLY USED, PREVIOUS TEST, KEPT FOR REFERENCE =====
+    # Certified variant: CROWN bounds on the actor values, then filter.
+    def getSubsetActionsCrown(self, states):
+        action_lb, action_ub = self.getActionBounds(states)
+        subset_actions = self.filter_actions(action_lb, action_ub)
+        return subset_actions
+
+# ====== ONLY USED WITH THE ABANDONNED CROWN METHOD, KEPT FOR REFERENCE ======
+    def filter_actions(self, lb_q, ub_q):
+        actions = []
+        for (lb, ub) in zip(lb_q, ub_q):
+            actions.append([
+               # for each action i,
+               i for i in range(len(lb))
+               # an action might be selected
+               # if it's upper bound is greater than ALL of the lower bounds of other actions
+               # because its logit domain covers a part of the domain of other POSSIBLE actions
+               # Previous error: only being greater than one of the other lower bound
+               #                is not enough because if the action considered overlaps with
+               #                an action that can't be chosen
+               #                then the considered action can't be chosen either
+               #                See explanation on paper, Algo 2, line 12 (https://arxiv.org/pdf/2210.05927)
+               # You can think it the opposite way :
+               # if all lb of other actions j are greater than ub[i],
+               # this action will never be chosen because its logit will always be lower
+               # than the one of the other actions
+               if all([ub[i] > lb[j] for j in range(len(lb))])
+            ])
+        return actions
+
+    def getActionBounds(self, states, method="CROWN"):
+        # get lower and upper bound of perturbated states
+        attack = self.attack_budget * self.attack_scale
+        lb_states = (states - attack).to(
+            device=self.device,
+            dtype=torch.float32
+        )
+        ub_states = (states + attack).to(
+            device=self.device,
+            dtype=torch.float32
+        )
+        # wrap model in auto_LiRPA framework
+        # use _bounded_robust_net as a cache
+        # to avoid calculating it at every round
+        if self._bounded_robust_net is None:
+            self._bounded_robust_net = BoundedModule(
+                self.robust_actor_network,
+                torch.empty_like(states)
+            )
+        # Compute bounds using LiRPA using the given lower and upper bounds.
+        norm = float("inf")
+        ptb = PerturbationLpNorm(norm=norm, x_L=lb_states, x_U=ub_states)
+        bounded_qvalues = BoundedTensor(states, ptb)
+        # Compute bounds using CROWN
+        lb_qvalues, ub_qvalues = self._bounded_robust_net.compute_bounds(
+            x=(bounded_qvalues,),
+            method=method
+        )
+        return lb_qvalues, ub_qvalues
+# ====== ============================================================= ======
