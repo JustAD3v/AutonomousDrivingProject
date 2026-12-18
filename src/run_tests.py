@@ -43,9 +43,9 @@ TOLERANCE = 0.10
 CLEAN = {"name": "clean", "attack": None, "attack_bound": 0.0}
 FGSM_50 = {"name": "fgsm_50", "attack": "fgsm", "attack_bound": 0.5}
 FGSM_10 = {"name": "fgsm_10", "attack": "fgsm", "attack_bound": 0.1}
-FGSM_05 = {"name": "fgsm_10", "attack": "fgsm", "attack_bound": 0.05}
+FGSM_05 = {"name": "fgsm_5", "attack": "fgsm", "attack_bound": 0.05}
 RANDOM_80 = {"name": "random_80", "attack": "random", "attack_bound": 0.8}
-RANDOM_10 = {"name": "random_80", "attack": "random", "attack_bound": 0.1}
+RANDOM_10 = {"name": "random_10", "attack": "random", "attack_bound": 0.1}
 FGSM_SWEEP = [{"name": f"fgsm_{x}", "attack": "fgsm", "attack_bound": x/100} for x in range(0, 40, 5)]
 RANDOM_SWEEP = [{"name": f"random_{x}", "attack": "random", "attack_bound": x/100} for x in range(0, 100, 10)]
 
@@ -101,7 +101,7 @@ SCENARIOS = {
         "model_type": "ppo",
         "config": "ppo_continuous.json",
         "evals": [CLEAN, FGSM_05, RANDOM_10],
-        "references": {"clean": 0.96, "fgsm_10": 0.0, "random_80": 0.0},
+        "references": {"clean": 0.96, "fgsm_5": 0.0, "random_10": 0.0},
     },
     "wocar_ppo": {
         "model_type": "wocar_ppo",
@@ -113,7 +113,7 @@ SCENARIOS = {
         "model_type": "wocar_ppo",
         "config": "wocar_ppo_continuous.json",
         "evals": [CLEAN, FGSM_05, RANDOM_10],
-        "references": {"clean": 0.90, "fgsm_10": 0.12, "random_80": 0.02},
+        "references": {"clean": 0.90, "fgsm_5": 0.12, "random_10": 0.02},
     },
 
     # ========== OTHER ENVS ================
@@ -536,8 +536,8 @@ def main():
     )
     parser.add_argument("--only", nargs="+", metavar="NAME", choices=list(SCENARIOS),
                         help="Run only these scenarios (default: all)")
-    parser.add_argument("--only-attack", nargs="+", metavar="NAME", choices=None,
-                        help="Run only these attack types (default: all)")
+    parser.add_argument("--only-attack", nargs="+", metavar="NAME",
+                        help="Run only these eval variant names (default: all)")
     parser.add_argument("--exclude", nargs="+", metavar="NAME", choices=list(SCENARIOS), default=[],
                         help="Skip these scenarios")
     parser.add_argument("--seeds", nargs="+", type=int, metavar="SEED", default=None,

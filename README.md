@@ -63,7 +63,7 @@ Source layout:
 | `src/Adversarial/`  | Observation attacks: `FGSMAdversarial`, `RandomAdversarial`, `NeutralAdversarial` |
 | `src/Environments/` | `CustomHighwayEnv` (registered as `custom-highway-v0`), `CustomVehicle` and `EnvWrapper` (per-environment success condition) |
 | `src/Evaluator/`    | `Evaluator` and `EvalResult`                                               |
-| `src/Utils/`        | `EnvFactory`, `Results`, `ResultsTable`, `Timer`                           |
+| `src/Utils/`        | `EnvFactory`, `Results`, `Timer`                                           |
 | `src/run_tests.py`  | Test framework: trains and evaluates the scenarios of `tests/configs/` and compares them to reference success rates |
 
 ## Setup
