@@ -16,9 +16,9 @@ from Utils.EnvFactory import EnvFactory
 # from auto_LiRPA import BoundedModule, BoundedTensor
 # from auto_LiRPA.perturbations import PerturbationLpNorm
 
-# ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-DEBUG = True
-# ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+# ============ DEBUG LOGS ============
+DEBUG = False
+# ========== END DEBUG LOGS ==========
 
 _worker_env = None
 
@@ -157,10 +157,10 @@ class WocaRPPO:
             device=self.device
         )
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
+        # ============ DEBUG LOGS ============
         # one counter per tag, each tag is printed every log_freq calls
         self._debug_calls = {}
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
     def k_wst_update(self, k_wst):
         # k_wst weighs Q_wst, 
@@ -354,19 +354,7 @@ class WocaRPPO:
         with torch.no_grad():
             min_qvalues = self.woca_network(torch.cat((states, var_actions), dim=1)).squeeze(-1)
 
-            # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-            # width     : box width after the intersection, the continuous equivalent of
-            #             the discrete "subset" size. 0 means the attacker can force nothing
-            # raw_width : width before the intersection with the action space. Reaching 2
-            #             (the action space width) means the bounds constrain nothing
-            # gap       : Q_wst(s, mean) - minQ, 0 means the descent found nothing
-            # width_sig : box width in units of the policy sigma. Q_wst is only ever fit
-            #             on actions drawn at that sigma, so this is how far outside its
-            #             training support the descent is allowed to go
-            # dev_sig   : distance of the minimizing action from the clean mean, same units
-            # oos_gap   : min over actions sampled from the policy itself, minus minQ.
-            #             Positive means the box descent reached values no in-support
-            #             action can reach, which is extrapolation rather than worst case
+            # ============ DEBUG LOGS ============
             if DEBUG:
                 clean_qvalues = self.woca_network(torch.cat((states, action_means), dim=1)).squeeze(-1)
                 box_width = action_ub - action_lb
@@ -393,7 +381,7 @@ class WocaRPPO:
                                 dev_sig=((var_actions - action_means).abs() / sigma).mean().item(),
                                 oos_gap=(min_in_support - min_qvalues).mean().item(),
                                 eps=self.attack_budget)
-            # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+            # ========== END DEBUG LOGS ==========
 
         return min_qvalues
 
@@ -422,11 +410,7 @@ class WocaRPPO:
         # so we need to rescale (+1e-8 to avoid division by zero)
         normalized_w_states = w_states / (w_states.mean() + 1e-8)
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-        # raw_mean/raw_min : V - minQ before the clamp. A negative raw_min is expected
-        #                    while the woca network is untrained, a negative raw_mean
-        #                    means minQ is above V for most of the batch
-        # clamped : share of the batch zeroed by the clamp, 1.0 kills the regularization
+        # ============ DEBUG LOGS ============
         if DEBUG:
             raw_w_states = torch.sub(critic_values, min_qvalues).detach()
             self._debug_log("WEIGHT",
@@ -434,7 +418,7 @@ class WocaRPPO:
                             raw_min=raw_w_states.min().item(),
                             clamped=(raw_w_states <= 0).float().mean().item(),
                             w_max=normalized_w_states.max().item())
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
         return normalized_w_states
 
@@ -446,15 +430,13 @@ class WocaRPPO:
         max_dist = self.getDistMax(states, grad_step_size, grad_steps)
         reg = torch.mul(w_states, max_dist)
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-        # dist : KL between the clean and the perturbed policy, 0 means the attack
-        #        found nothing (budget still too small or PGD too short)
+        # ============ DEBUG LOGS ============
         if DEBUG:
             self._debug_log("REG",
                             reg=reg.mean().item(),
                             dist_mean=max_dist.mean().item(),
                             dist_max=max_dist.max().item())
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
         return reg.mean()
 
@@ -690,14 +672,14 @@ class WocaRPPO:
             for row in reached.tolist()
         ]
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
+        # ============ DEBUG LOGS ============
         if DEBUG:
             self._debug_subset(clean_values, subset_actions, "PGD")
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
         return subset_actions
 
-    # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
+    # ============ DEBUG LOGS ============
     # one line per tag, printed every log_freq calls of that tag
     # (every=1 for a tag already called once per iteration)
     def _debug_log(self, tag, every=None, **values):
@@ -708,12 +690,6 @@ class WocaRPPO:
         fields = " ".join(f"{name}={value:+.4f}" for name, value in values.items())
         print(f"[DEBUG-{tag}] call={calls} {fields}")
 
-    # spread : mean (max - min) of the clean logits, how far apart the actions are
-    # subset : mean size of the perturbed action set, the quantity to watch. A subset
-    #          stuck at 1 means the worst case is unconstrained, stuck at n_actions
-    #          means the constraint vanished
-    # width  : CROWN variant only, mean interval width. An action is pruned only if its
-    #          gap to the best one exceeds width, so the subset saturates while spread < width
     def _debug_subset(self, clean_logits, subset_actions, tag, width=None):
         values = {
             "spread": (clean_logits.max(dim=1).values - clean_logits.min(dim=1).values).mean().item(),
@@ -724,21 +700,21 @@ class WocaRPPO:
             values["width"] = width
             values["ratio"] = values["spread"] / max(width, 1e-12)
         self._debug_log(tag, **values)
-    # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+    # ========== END DEBUG LOGS ==========
 
     @Timer.measure("Critic network update")
     def _train_critic_network(self, states, returns):
         critic_values = self.critic_network(states).squeeze(-1)
         loss = self.critic_network.loss_fn(critic_values, returns)
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
+        # ============ DEBUG LOGS ============
         if DEBUG:
             self._debug_log("CRITIC",
                             loss=loss.item(),
                             v_mean=critic_values.mean().item(),
                             ret_mean=returns.mean().item(),
                             ret_std=returns.std().item())
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
         self.optimize_model(loss, self.critic_network)
 
@@ -759,14 +735,14 @@ class WocaRPPO:
         y_woca = self.woca_network.get_qvalues((states, actions, rewards, next_states, dones), self.device)
         woca_loss = self.woca_network.loss_fn(y_woca.squeeze(), y_woca_target)
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
+        # ============ DEBUG LOGS ============
         if DEBUG:
             self._debug_log("WOCA",
                             loss=woca_loss.item(),
                             q_mean=y_woca.mean().item(),
                             y_mean=y_woca_target.mean().item(),
                             y_std=y_woca_target.std().item())
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
         self.optimize_model(woca_loss, self.woca_network)
 
@@ -792,16 +768,7 @@ class WocaRPPO:
                 # so it gives an approximation of the weighted sum (Monte Carlo method)
                 baseline = baseline_qvalues.view(nsamples, states.shape[0]).mean(dim=0)
 
-                # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-                # Does Q_wst use its action input at all, and on what support was it fit
-                # q_std_a : spread of Q_wst over the actions sampled at a fixed state,
-                #           averaged over states. 0 means the action input carries nothing
-                # q_std_s : spread over states of the per-state average. The ratio
-                #           q_std_a / q_std_s is the share of the variation Q_wst
-                #           explains with the action rather than with the state alone
-                # buf_dev : |a_buf - mu(s)| in sigma units, the support the regression
-                #           actually sees. To be read against MINQ's width_sig
-                # sigma   : that support in action units, same comparison
+                # ============ DEBUG LOGS ============
                 if DEBUG:
                     q_per_sample = baseline_qvalues.view(nsamples, states.shape[0])
                     q_std_a = q_per_sample.std(dim=0).mean()
@@ -814,7 +781,7 @@ class WocaRPPO:
                                     ratio=(q_std_a / (q_std_s + 1e-8)).item(),
                                     buf_dev=((actions - action_means).abs() / sigma).mean().item(),
                                     sigma=sigma.mean().item())
-                # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+                # ========== END DEBUG LOGS ==========
 
                 return woca_qvalues - baseline
             else:
@@ -856,10 +823,7 @@ class WocaRPPO:
 
         loss = surrogate + reg_term + entropy_term
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-        # the three terms are the ones summed into the actor loss: if one of them
-        # dominates the others by orders of magnitude, its coefficient is off
-        # adv/qwst/wadv std show whether Q_wst keeps the same scale as the advantages
+        # ============ DEBUG LOGS ============
         if DEBUG:
             self._debug_log("ACTOR",
                             loss=loss.item(),
@@ -872,7 +836,7 @@ class WocaRPPO:
                             wadv_std=woca_advantages.std().item(),
                             ratio_mean=ratio.mean().item(),
                             k_wst=self.k_wst)
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
         self.optimize_model(loss, self.robust_actor_network)
 
@@ -1010,16 +974,13 @@ class WocaRPPO:
             woca_adv_scale = torch.cat(woca_advantages).std() + 1e-8
             woca_advantages = [advantage/woca_adv_scale for advantage in woca_advantages]
 
-            # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-            # adv_scale : action dependence of Q_wst before the rescale. Close to 0 means
-            #             the woca network ignores its action inputs and the rescale turns
-            #             numerical noise into a full strength signal
+            # ============ DEBUG LOGS ============
             if DEBUG:
                 self._debug_log("WADV",
                                 every=1,
                                 adv_scale=woca_adv_scale.item(),
                                 target_scale=torch.cat(woca_targets).std().item())
-            # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+            # ========== END DEBUG LOGS ==========
 
             for _ in range(self.config.ppo_update_epochs):
                 for minibatch, woca_advantage in zip(minibatches, woca_advantages):
@@ -1034,11 +995,7 @@ class WocaRPPO:
                 # ============ OPTIMIZE ROBUST ACTOR =================
                     self._train_robust_actor_network(states, actions, old_log_probs, advantages, rewards, next_states, dones, reg_loss, woca_advantage)
 
-            # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-            # log_std is shared by every state and divides the KL regularization, so the
-            # actor can shrink that term by widening the policy instead of stabilizing
-            # its mean. Climbing towards the clamp (1.0, std 2.7 on a Box(-1,1)) means
-            # the policy degenerates into clipped noise
+            # ============ DEBUG LOGS ============
             if DEBUG and self.config.ppo_continuous:
                 log_std = self.robust_actor_network.log_std.detach()
                 self._debug_log("POLICY",
@@ -1046,7 +1003,7 @@ class WocaRPPO:
                                 log_std_mean=log_std.mean().item(),
                                 log_std_max=log_std.max().item(),
                                 std_mean=log_std.clamp(self.robust_actor_network.log_std_min, 1.0).exp().mean().item())
-            # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+            # ========== END DEBUG LOGS ==========
 
             self.buffer.reset()
             iteration += 1

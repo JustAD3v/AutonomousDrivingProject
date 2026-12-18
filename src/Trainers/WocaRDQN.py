@@ -16,9 +16,9 @@ from Utils.EnvFactory import EnvFactory
 # from auto_LiRPA import BoundedModule, BoundedTensor
 # from auto_LiRPA.perturbations import PerturbationLpNorm
 
-# ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-DEBUG_BOUNDS = True
-# ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+# ============ DEBUG LOGS ============
+DEBUG = False
+# ========== END DEBUG LOGS ==========
 
 class WocaRDQN:
     def __init__(self, 
@@ -59,9 +59,9 @@ class WocaRDQN:
 
         self._bounded_robust_net = None
 
-        # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
+        # ============ DEBUG LOGS ============
         self._debug_calls = 0
-        # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+        # ========== END DEBUG LOGS ==========
 
         # wocaR params
         # k_wst starts at config.k_wst_start and moves towards config.k_wst
@@ -283,14 +283,14 @@ class WocaRDQN:
           for row in reached.tolist()
       ]
 
-      # ============ DEBUG ONLY - REMOVE AFTER DEBUG PHASE ============
-      if DEBUG_BOUNDS:
+      # ============ DEBUG LOGS ============
+      if DEBUG:
         self._debug_calls += 1
         if self._debug_calls % self.config.log_freq == 0:
           spread = (clean_qvalues.max(dim=1).values - clean_qvalues.min(dim=1).values).mean().item()
           subset = sum(len(e) for e in subset_actions) / len(subset_actions)
           print(f"[DEBUG-PGD] call={self._debug_calls} spread={spread:.4f} subset={subset:.3f}")
-      # ========== END DEBUG ONLY - REMOVE AFTER DEBUG PHASE ==========
+      # ========== END DEBUG LOGS ==========
 
       return subset_actions
 
