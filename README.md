@@ -3,7 +3,8 @@
 This project trains and evaluates reinforcement-learning agents in the
 environments of `highway-env` (`highway-fast-v0` by default, selectable with
 `--env`). The command-line entry point is `src/main.py`; `src/run_tests.py`
-replays a fixed set of scenarios for regression checking.
+replays a fixed set of scenarios for regression checking, and `GUI.py` is a
+graphical launcher for both.
 
 ## Project structure
 
@@ -65,6 +66,7 @@ Source layout:
 | `src/Evaluator/`    | `Evaluator` and `EvalResult`                                               |
 | `src/Utils/`        | `EnvFactory`, `Results`, `Timer`                                           |
 | `src/run_tests.py`  | Test framework: trains and evaluates the scenarios of `tests/configs/` and compares them to reference success rates |
+| `GUI.py`, `ui/`     | Graphical launcher (PyQt6): tabs that build and run a `main.py` command |
 
 ## Setup
 
@@ -162,8 +164,6 @@ way for all environments. The condition depends on the environment:
 | Environment      | Success                                                       |
 | ---------------- | ------------------------------------------------------------- |
 | `merge-v1`       | ego vehicle past `x = 370` without crashing                   |
-| `exit-v0`        | environment reports `is_success` without crashing             |
-| `intersection-v0`| ego vehicle arrived (`has_arrived`) without crashing          |
 | others           | episode truncated, i.e. survived until the time limit         |
 
 Note that the configured `env_config` is passed to whichever environment is
@@ -342,25 +342,25 @@ Each scenario is a `(model_type, config file, evaluation variants, reference
 success rates)` entry of the `SCENARIOS` dict at the top of the script. The
 config files live in `tests/configs/`:
 
-| Scenario               | Model type  | Config                             |
-| ---------------------- | ----------- | ---------------------------------- |
-| `dqn`                  | `dqn`       | `dqn.json`                         |
-| `sb3_dqn`              | `sb3_dqn`   | `sb3_dqn.json`                     |
-| `wocar_dqn`            | `wocar_dqn` | `wocar_dqn.json`                   |
-| `ppo`                  | `ppo`       | `ppo.json`                         |
-| `ppo_continuous`       | `ppo`       | `ppo_continuous.json`              |
-| `wocar_ppo`            | `wocar_ppo` | `wocar_ppo.json`                   |
-| `wocar_ppo_continuous` | `wocar_ppo` | `wocar_ppo_continuous.json`        |
+| Scenario group                             | Content                                                     |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `dqn`, `sb3_dqn`, `wocar_dqn`              | Value-based agents on the default highway environment        |
+| `ppo`, `sb3_ppo`, `wocar_ppo`              | PPO agents on the default highway environment                |
+| `ppo_continuous`, `wocar_ppo_continuous`   | The same PPO agents in continuous mode                       |
+| `ppo_<env>`, `wocar_ppo_<env>`             | One pair per environment (`highway`, `merge`, `two_way`)     |
 
-The evaluation variants are `clean`, `fgsm_10`, `fgsm_50` and `random_80`
-(the number is the `attack_bound` in percent). Variants are evaluated in
-parallel processes. A scenario is reported as `DRIFT` when a success rate moves
-further than `TOLERANCE` (0.10) from its reference, `NEW` when no reference is
-recorded yet, and `OK` otherwise. Checkpoints go to `tests/models/`, and a JSON
-report to `tests/results/<timestamp>.json`.
+Use `--list` for the current list with model type, config and variants.
 
-Scenarios whose model type is in `CONTAINER_MODEL_TYPES` (`ppo` and
-`wocar_ppo`) are trained through `docker compose run train` instead of
+An evaluation variant is a `(name, attack, attack_bound)` entry: `clean`,
+`fgsm_5`, `fgsm_10`, `fgsm_50`, `random_10` and `random_80`, the number being the
+`attack_bound` in percent. Variants are evaluated in parallel processes. A
+scenario is reported as `DRIFT` when a
+success rate moves further than `TOLERANCE` (0.10) from its reference, `NEW` when
+no reference is recorded yet, and `OK` otherwise. Checkpoints go to
+`tests/models/`, and a JSON report to `tests/results/<timestamp>.json`.
+
+Scenarios whose model type is in `CONTAINER_MODEL_TYPES` (`ppo`, `wocar_ppo` and
+`sb3-ppo`) are trained through `docker compose run train` instead of
 in-process, so the container image must be built first (see
 [Train in a container](#train-in-a-container)).
 
@@ -377,7 +377,8 @@ python src/run_tests.py --skip-train --only-attack clean fgsm_10 --episodes 50
 | `--list`                   | List the scenarios (name, model type, config, variants) and exit.             |
 | `--only NAME [NAME ...]`   | Run only these scenarios (default: all).                                     |
 | `--exclude NAME [NAME ...]`| Skip these scenarios.                                                        |
-| `--only-attack NAME [...]` | Run only these evaluation variants (`clean`, `fgsm_10`, `fgsm_50`, `random_80`). |
+| `--only-attack NAME [...]` | Run only these evaluation variants of the selected scenarios.                |
+| `--seeds SEED [SEED ...]`  | Run every selected scenario once per seed, overriding the seed of its config.|
 | `--skip-train`             | Reuse the checkpoints already in `tests/models/` instead of training.        |
 | `--workers INTEGER`        | Number of parallel evaluation workers (default: one per scenario variant).   |
 | `--episodes INTEGER`       | Evaluation episodes per variant (default: 100).                              |
@@ -403,3 +404,26 @@ python src/run_tests.py --skip-train --only-attack clean fgsm_10 --episodes 50
 | `--adversarial`                        | Enable adversarial perturbations during evaluation.            |
 | `--attack_type {fgsm,random}`          | Select the adversarial attack. Defaults to `fgsm`.             |
 | `--attack_bound FLOAT`                 | Set the adversarial perturbation bound.                        |
+
+## Graphical interface
+
+`GUI.py` is a PyQt6 front end for the same entry point: it builds a
+`src/main.py` command from the options you select, runs it, and shows its output
+in a terminal panel.
+
+```powershell
+python GUI.py
+```
+
+It has four tabs:
+
+- **Train** — model type, config file, checkpoint or sweep directory, seed,
+  continuous and parallel options;
+- **Evaluate** — model type, config file, checkpoint, seed, rendering and the
+  adversarial options;
+- **Config** — builds a `TrainConfig` JSON override file from a form and saves
+  it, so it can be reused by both other tabs and the command line;
+- **Help** — a short description of the options.
+
+The GUI only assembles command lines, so everything it does is also available
+from the command line described above.
