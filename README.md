@@ -6,6 +6,22 @@ environments of `highway-env` (`highway-fast-v0` by default, selectable with
 replays a fixed set of scenarios for regression checking, and `GUI.py` is a
 graphical launcher for both.
 
+## Quick start
+
+The graphical interface works the same way as the `src/main.py` commands described below, so no command-line knowledge is needed.
+
+From the repository root (the directory containing `GUI.py` and `src/`):
+
+```powershell
+pip install -r requirements.txt
+python GUI.py
+```
+
+Then pick the **Train** tab to train a model, or the **Evaluate** tab to load an
+existing model from `models/` and watch it drive.
+
+All commands in this README, GUI included, must be run from the repository root.
+
 ## Project structure
 
 ```mermaid
