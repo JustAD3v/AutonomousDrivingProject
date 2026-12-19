@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
-models/
+/models/
 .venv/
 ppo_highway_tensorboard/
 ppo_highway_model.zip
@@ -16,19 +16,9 @@ logs/
 
 # Scenario test run artifacts (the configs in tests/configs/ stay tracked)
 # tests/models/
+tests/models_local
 tests/results/
 *_curves.png
 
 #local tests
 local/
-
-#include models
-tests/models/dqn
-tests/models/wocar_dqn
-tests/models/ppo
-tests/models/wocar_ppo
-tests/models/ppo_continuous
-tests/models/ppo_merge
-tests/models/wocar_ppo_merge
-tests/models/ppo_two_way
-tests/models/wocar_ppo_two_way
