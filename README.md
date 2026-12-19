@@ -18,7 +18,9 @@ python GUI.py
 ```
 
 Then pick the **Train** tab to train a model, or the **Evaluate** tab to load an
-existing model from `models/` and watch it drive.
+existing model from `tests/models` and watch it drive.
+
+Existing pretrained models and their correpsonding configuration files can be found in `tests/configs` and `tests/models` folders.
 
 All commands in this README, GUI included, must be run from the repository root.
 

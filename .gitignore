@@ -21,3 +21,14 @@ tests/results/
 
 #local tests
 local/
+
+#include models
+tests/models/dqn
+tests/models/wocar_dqn
+tests/models/ppo
+tests/models/wocar_ppo
+tests/models/ppo_continuous
+tests/models/ppo_merge
+tests/models/wocar_ppo_merge
+tests/models/ppo_two_way
+tests/models/wocar_ppo_two_way
